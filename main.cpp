@@ -1,10 +1,18 @@
 #include <iostream>
 #include <string>
-//#include "./Utils/hexHelper.h"
-#include "./Include/gmp/gmpxx.h"
+#include <chrono>
+
+//Lib para uint256
+#include <boost/multiprecision/cpp_int.hpp>
+#include <boost/multiprecision/cpp_dec_float.hpp>
+
+#include "./Utils/PolyHex.h"
+
+using namespace std;
+using namespace std::chrono;
+using namespace boost::multiprecision;
 
 int main() {
-
     //TODO: Load config.
 
     //TODO: Update the pair data form server.
@@ -24,17 +32,49 @@ int main() {
 
     //TODO: Make profit!!!!
 
-    std::string hexTest = "0x072B0922A3AbC86D56f3fE853B3A458f1814F6D4";
+
+    uint256_t reserves0("5000000");
+    uint256_t reserves1("10000");
+
+
+
+    uint256_t victim_t0_ammount("50500");
+    uint256_t victim_t1_ammount("100");
+
+    auto start = high_resolution_clock::now();
+
+    std::string hexTest = "000000000000000000000000000000000000000000000000000000000000d75fc5";
+    std::string hexDecoded = PolyHex::ToDecimal(hexTest);
     //intx::uint256 result = hexHelper::hexstrtoint(hexTest);
 
     //intx::uint256 result = intx::from_string<intx::uint256>("1217829178271872187218972182791782819271897281927891");
 
-    mpz_class n;
+    uint256_t result(hexDecoded);
 
-    mpz_t n;
+    auto stop = high_resolution_clock::now();
+    auto duration1 = duration_cast<microseconds>(stop - start);
+
+    uint256_t t1 = result/10000;
+
+    stop = high_resolution_clock::now();
+    auto duration2 = duration_cast<microseconds>(stop - start);
 
 
 
-    std::cout << "Hello, World! res: " << to_string(result)<< std::endl;
+    auto start2 = high_resolution_clock::now();
+
+    cpp_dec_float_100 newReserves = (reserves0 + victim_t0_ammount).convert_to<cpp_dec_float_100>();
+    float priceImpact = (newReserves/reserves0.convert_to<cpp_dec_float_100>()).convert_to<float>();
+    stop = high_resolution_clock::now();
+    auto duration_pi = duration_cast<microseconds>(stop - start2);
+    auto duration_total = duration_cast<microseconds>(stop - start);
+
+    std::cout << "/!\\ Decode from hex :" << duration1.count() <<"mms res: "<< to_string(result) << endl;
+    std::cout << "/!\\ Division by decimals '4' :" << duration2.count() <<"mms res: "<< to_string(t1) << endl;
+
+    std::cout << "Now simulating attack calculations: ";
+
+    std::cout << "/!\\ PI time:" << duration_pi.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  to_string(newReserves) <<"res: "<< to_string(priceImpact) << endl;
+
     return 0;
 }
