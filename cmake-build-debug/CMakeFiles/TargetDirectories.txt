@@ -1,0 +1,3 @@
+C:/desarollo/Hacienda3/cmake-build-debug/CMakeFiles/Hacienda3.dir
+C:/desarollo/Hacienda3/cmake-build-debug/CMakeFiles/edit_cache.dir
+C:/desarollo/Hacienda3/cmake-build-debug/CMakeFiles/rebuild_cache.dir

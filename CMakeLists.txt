@@ -1,0 +1,108 @@
+cmake_minimum_required(VERSION 3.22)
+project(Hacienda3)
+
+set(CMAKE_CXX_STANDARD 20)
+
+add_executable(Hacienda3 main.cpp)
+
+
+## Rest-CPP INTX & RAPIDJSON
+INCLUDE_DIRECTORIES(./Include/intx)
+INCLUDE_DIRECTORIES(./Include/rest-cpp/include)
+INCLUDE_DIRECTORIES(./Include/rapidjson)
+
+
+
+
+#Windows
+if(CMAKE_HOST_WIN32)
+    set(Boost_USE_STATIC_LIBS ON)
+    set(Boost_USE_MULTITHREADED ON)
+    set(Boost_USE_STATIC_RUNTIME ON)
+    find_package(Boost COMPONENTS random filesystem regex coroutine system thread)
+
+    if(Boost_FOUND)
+        include_directories(${Boost_INCLUDE_DIRS})
+        #add_executable(Hacienda3 main.cpp flow.cpp WebSocket.cpp)
+        #target_link_libraries(Hacienda3 )
+    endif()
+
+   # find_package(jsoncpp CONFIG REQUIRED)
+    find_package(websocketpp CONFIG REQUIRED)
+    find_package(OpenSSL REQUIRED)
+
+
+    target_link_libraries(Hacienda3 PRIVATE websocketpp::websocketpp ${Boost_LIBRARIES} OpenSSL::SSL OpenSSL::Crypto)
+
+    #Otros
+    #Añade OpenSSL
+elseif(CMAKE_HOST_APPLE)
+
+
+    ## Boost
+    INCLUDE_DIRECTORIES(/usr/local/Cellar/boost/1.78.0_1/include)
+    LINK_DIRECTORIES(/usr/local/Cellar/boost/1.78.0_1/lib)
+
+    file(GLOB LIBRARIES "/usr/local/Cellar/boost/1.78.0_1/lib/*.dylib")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+    ## WebSocket++
+    INCLUDE_DIRECTORIES(/usr/local/Cellar/websocketpp/0.8.2/include)
+    LINK_DIRECTORIES(/usr/local/Cellar/websocketpp/0.8.2/lib)
+
+    file(GLOB LIBRARIES "/usr/local/Cellar/websocketpp/0.8.2/lib/*.dylib")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+    ## OpenSSL
+    INCLUDE_DIRECTORIES(/usr/local/opt/openssl@3/include)
+    LINK_DIRECTORIES(/usr/local/opt/openssl@3/lib)
+
+    file(GLOB LIBRARIES "/usr/local/opt/openssl@3/lib/*.dylib")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+elseif(CMAKE_HOST_UNIX)
+
+    if(NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE Release)
+    endif()
+
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS} -g")
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS} -O3")
+
+    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
+
+
+    ## Boost
+    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/boost/1.78.0_1/include)
+    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/boost/1.78.0_1/lib)
+
+    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/boost/1.78.0_1/lib/*.so")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+    ## WebSocket++
+    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/websocketpp/0.8.2/include)
+    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/websocketpp/0.8.2/lib)
+
+    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/websocketpp/0.8.2/lib/*.so")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+
+    ## OpenSSL
+    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/include)
+    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib)
+
+    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib/*.so")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+endif()
