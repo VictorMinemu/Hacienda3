@@ -51,9 +51,17 @@ build cmake_object_order_depends_target_Hacienda3: phony || CMakeFiles\Hacienda3
 
 build CMakeFiles\Hacienda3.dir\main.cpp.obj: CXX_COMPILER__Hacienda3_Debug C$:\desarollo\Hacienda3\main.cpp || cmake_object_order_depends_target_Hacienda3
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd -std:c++20
-  INCLUDES = -IC:\desarollo\Hacienda3\.\Include\intx -IC:\desarollo\Hacienda3\.\Include\rest-cpp\include -IC:\desarollo\Hacienda3\.\Include\rapidjson -external:IC:\src\vcpkg\installed\x86-windows\include -external:IC:\src\vcpkg\installed\x86-windows\share\websocketpp\..\..\include -external:W0
+  INCLUDES = -IC:\desarollo\Hacienda3\.\Include\gmp -IC:\desarollo\Hacienda3\.\Include\rest-cpp\include -IC:\desarollo\Hacienda3\.\Include\rapidjson -external:IC:\src\vcpkg\installed\x86-windows\include -external:IC:\src\vcpkg\installed\x86-windows\share\websocketpp\..\..\include -external:W0
   OBJECT_DIR = CMakeFiles\Hacienda3.dir
   OBJECT_FILE_DIR = CMakeFiles\Hacienda3.dir
+  TARGET_COMPILE_PDB = CMakeFiles\Hacienda3.dir\
+  TARGET_PDB = Hacienda3.pdb
+
+build CMakeFiles\Hacienda3.dir\Utils\hexHelper.cpp.obj: CXX_COMPILER__Hacienda3_Debug C$:\desarollo\Hacienda3\Utils\hexHelper.cpp || cmake_object_order_depends_target_Hacienda3
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd -std:c++20
+  INCLUDES = -IC:\desarollo\Hacienda3\.\Include\gmp -IC:\desarollo\Hacienda3\.\Include\rest-cpp\include -IC:\desarollo\Hacienda3\.\Include\rapidjson -external:IC:\src\vcpkg\installed\x86-windows\include -external:IC:\src\vcpkg\installed\x86-windows\share\websocketpp\..\..\include -external:W0
+  OBJECT_DIR = CMakeFiles\Hacienda3.dir
+  OBJECT_FILE_DIR = CMakeFiles\Hacienda3.dir\Utils
   TARGET_COMPILE_PDB = CMakeFiles\Hacienda3.dir\
   TARGET_PDB = Hacienda3.pdb
 
@@ -65,7 +73,7 @@ build CMakeFiles\Hacienda3.dir\main.cpp.obj: CXX_COMPILER__Hacienda3_Debug C$:\d
 #############################################
 # Link the executable Hacienda3.exe
 
-build Hacienda3.exe: CXX_EXECUTABLE_LINKER__Hacienda3_Debug CMakeFiles\Hacienda3.dir\main.cpp.obj | C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_random-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_filesystem-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_regex-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_coroutine-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_system-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_thread-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_context-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_chrono-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_atomic-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\libssl.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\libcrypto.lib
+build Hacienda3.exe: CXX_EXECUTABLE_LINKER__Hacienda3_Debug CMakeFiles\Hacienda3.dir\main.cpp.obj CMakeFiles\Hacienda3.dir\Utils\hexHelper.cpp.obj | C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_random-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_filesystem-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_regex-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_coroutine-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_system-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_thread-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_context-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_chrono-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\boost_atomic-vc140-mt-gd.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\libssl.lib C$:\src\vcpkg\installed\x86-windows\debug\lib\libcrypto.lib
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd
   LINK_FLAGS = /machine:X86 /debug /INCREMENTAL /subsystem:console
   LINK_LIBRARIES = C:\src\vcpkg\installed\x86-windows\debug\lib\boost_random-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_filesystem-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_regex-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_coroutine-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_system-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_thread-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_context-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_chrono-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\boost_atomic-vc140-mt-gd.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\libssl.lib  C:\src\vcpkg\installed\x86-windows\debug\lib\libcrypto.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib

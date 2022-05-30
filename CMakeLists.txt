@@ -3,11 +3,11 @@ project(Hacienda3)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(Hacienda3 main.cpp)
+add_executable(Hacienda3 main.cpp Utils/hexHelper.cpp Utils/hexHelper.h)
 
 
 ## Rest-CPP INTX & RAPIDJSON
-INCLUDE_DIRECTORIES(./Include/intx)
+INCLUDE_DIRECTORIES(./Include/gmp)
 INCLUDE_DIRECTORIES(./Include/rest-cpp/include)
 INCLUDE_DIRECTORIES(./Include/rapidjson)
 

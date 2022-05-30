@@ -1,4 +1,7 @@
 #include <iostream>
+#include <string>
+//#include "./Utils/hexHelper.h"
+#include "./Include/gmp/gmpxx.h"
 
 int main() {
 
@@ -21,7 +24,17 @@ int main() {
 
     //TODO: Make profit!!!!
 
+    std::string hexTest = "0x072B0922A3AbC86D56f3fE853B3A458f1814F6D4";
+    //intx::uint256 result = hexHelper::hexstrtoint(hexTest);
 
-    std::cout << "Hello, World!" << std::endl;
+    //intx::uint256 result = intx::from_string<intx::uint256>("1217829178271872187218972182791782819271897281927891");
+
+    mpz_class n;
+
+    mpz_t n;
+
+
+
+    std::cout << "Hello, World! res: " << to_string(result)<< std::endl;
     return 0;
 }
