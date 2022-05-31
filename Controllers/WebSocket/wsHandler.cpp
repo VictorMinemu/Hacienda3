@@ -17,26 +17,25 @@ std::unordered_map<int, void(*)(Value&)> wsHandler::response_queue;
 
 
 wsHandler::wsHandler() {
-    this->id_count = this->min_id;
+    wsHandler::id_count = wsHandler::min_id;
 
     //WebSocket ws = WebSocket("ws://" + Config::server.ip + ":" + Config::server.port);
     websocketpp::lib::error_code ec;
-    WebSocket ws = WebSocket("ws://185.31.210.132:8546");
+    //WebSocket ws = WebSocket("ws://185.31.210.132:8546");
 
-    this->wsLocal = &ws;
-    this->connection_hdl = ws.c.get_connection("ws://185.31.210.132:8546", ec)->get_handle();
+    wsHandler::wsLocal = new WebSocket("ws://185.31.210.132:8546");
+    //wsHandler::connection_hdl = wsHandler::wsLocal->c.get_connection("ws://185.31.210.132:8546", ec)->get_handle();
 
     if (ec) {
-        ws.c.get_alog().write(websocketpp::log::alevel::app,
+        wsHandler::wsLocal->c.get_alog().write(websocketpp::log::alevel::app,
                                   "Get Connection Error: "+ec.message());
         return;
     }
 
-    client& cMain = ws.c;
 
-    ws.c.set_message_handler(bind(&wsHandler::messageHandler,&ws.c,websocketpp::lib::placeholders::_1,websocketpp::lib::placeholders::_2));
+    wsHandler::wsLocal->c.set_message_handler(bind(&wsHandler::messageHandler,&wsHandler::wsLocal->c,websocketpp::lib::placeholders::_1,websocketpp::lib::placeholders::_2));
 
-    ws.Start();
+    wsHandler::wsLocal->Start();
 
 }
 

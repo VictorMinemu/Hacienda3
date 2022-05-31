@@ -4,6 +4,9 @@
 
 #include "WebSocket.h"
 
+#include <utility>
+#include "../../Controllers/WebSocket/wsHandler.h"
+
 typedef websocketpp::client<websocketpp::config::asio_client> client;
 
 using websocketpp::lib::placeholders::_1;
@@ -30,6 +33,8 @@ WebSocket::WebSocket(std::string&& uri) {
 void WebSocket::onOpen (client* c, websocketpp::connection_hdl hdl) {
 
     std::cout << "Websocket opened" << std::endl << std::endl;
+
+    wsHandler::connection_hdl = std::move(hdl); // set original connection handler
 /*
     std::string msg = "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"newPendingTransactions\"]}";
     c->send(hdl,msg,websocketpp::frame::opcode::text);
