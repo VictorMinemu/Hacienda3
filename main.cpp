@@ -36,6 +36,8 @@ int main() {
     uint256_t reserves0("5000000");
     uint256_t reserves1("10000");
 
+    uint256_t reserves2("444");
+
 
 
     uint256_t victim_t0_ammount("50500");
