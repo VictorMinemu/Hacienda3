@@ -7,10 +7,16 @@
 #include <boost/multiprecision/cpp_dec_float.hpp>
 
 #include "./Utils/PolyHex.h"
+#include "./Controllers/WebSocket/wsHandler.h"
 
 using namespace std;
 using namespace std::chrono;
 using namespace boost::multiprecision;
+
+void handlePendingTrans(Value& data){
+
+    std::cout << "New transaction: " << data["params"]["result"]["hash"].GetString() << " ." << std::endl;
+}
 
 int main() {
     //TODO: Load config.
@@ -79,5 +85,19 @@ int main() {
 
     std::cout << "/!\\ PI time:" << duration_pi.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  to_string(newReserves) <<"res: "<< to_string(priceImpact) << endl;
 
+
+
+
+    wsHandler wsH();
+    wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
+
+
+
+
+    std::cout << std::endl << std::endl << "STATUS: RUNNING" << std::endl;
+    std::cin.ignore();
+
     return 0;
 }
+
+

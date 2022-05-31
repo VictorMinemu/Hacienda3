@@ -7,6 +7,15 @@
 
 using websocketpp::lib::placeholders::_1;
 using websocketpp::lib::placeholders::_2;
+
+long wsHandler::id_count = 1;
+websocketpp::connection_hdl wsHandler::connection_hdl;
+WebSocket* wsHandler::wsLocal;
+std::unordered_map<std::string, void(*)(Value&)> wsHandler::subscribed_functions;
+std::unordered_map<int, void(*)(Value&)> wsHandler::response_queue;
+
+
+
 wsHandler::wsHandler() {
     this->id_count = this->min_id;
 
@@ -41,7 +50,7 @@ void wsHandler::messageHandler(client *client, websocketpp::connection_hdl hdl, 
     if(document.HasMember("method")){
         const std::string& subscription = document["params"]["subscription"].GetString();
         if(subscribed_functions.contains(subscription)){
-            subscribed_functions[subscription](document["params"]["result"]);//Call the storef funtion with the parameters.
+            subscribed_functions[subscription](document);//Call the storef funtion with the parameters.
             //The function the handles the subscription has received the data.
         }
     }else if(document.HasMember("id")){

@@ -30,10 +30,11 @@ WebSocket::WebSocket(std::string&& uri) {
 void WebSocket::onOpen (client* c, websocketpp::connection_hdl hdl) {
 
     std::cout << "Websocket opened" << std::endl << std::endl;
-
+/*
     std::string msg = "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"newPendingTransactions\"]}";
     c->send(hdl,msg,websocketpp::frame::opcode::text);
     c->get_alog().write(websocketpp::log::alevel::app, "Sent eth_subscribe Message: "+msg);
+    */
 
 }
 
