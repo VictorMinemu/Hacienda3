@@ -3,7 +3,7 @@ project(Hacienda3)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(Hacienda3 main.cpp Include/baseconverter/baseconverter.cpp Include/baseconverter/baseconverter.h Utils/PolyHex.cpp Utils/PolyHex.h Utils/WS/WebSocket.cpp Utils/WS/WebSocket.h Controllers/Excahnge/Excahnge_base.h Controllers/Excahnge/smart_contract/Uniswap.cpp Controllers/Excahnge/smart_contract/Uniswap.h Controllers/PairData/PairData.cpp Controllers/PairData/PairData.h)
+add_executable(Hacienda3 main.cpp Include/baseconverter/baseconverter.cpp Include/baseconverter/baseconverter.h Utils/PolyHex.cpp Utils/PolyHex.h Utils/WS/WebSocket.cpp Utils/WS/WebSocket.h Controllers/Excahnge/Excahnge_base.h Controllers/Excahnge/smart_contract/Uniswap.cpp Controllers/Excahnge/smart_contract/Uniswap.h Controllers/PairData/PairData.cpp Controllers/PairData/PairData.h Structs/Pair.h Structs/Path.h Controllers/WebSocket/wsHandler.cpp Controllers/WebSocket/wsHandler.h)
 
 
 ## Rest-CPP INTX & RAPIDJSON
