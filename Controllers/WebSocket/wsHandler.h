@@ -10,6 +10,10 @@
 #include <algorithm>
 
 #include "../../Utils/WS/WebSocket.h"
+#include "../../Include/rapidjson/rapidjson.h"
+#include "../../Include/rapidjson/document.h"
+
+using namespace rapidjson;
 
 class wsHandler {
 
@@ -22,29 +26,33 @@ class wsHandler {
 
     */
 
-    const int min_id = 70;
-    const int max_id = 1070;
+    static const int min_id = 70;
+    static const int max_id = 1070;
 
     static long id_count;
-    static std::unordered_map<std::string, void*> subscribed_functions;
-    static std::unordered_map<int, void*> response_queue;
+    static std::unordered_map<std::string, void(*)(Value&)> subscribed_functions;
+    static std::unordered_map<int, void(*)(Value&)> response_queue;
+
+    static WebSocket* wsLocal;
+
+    static websocketpp::connection_hdl connection_hdl;
 
 
 
 public:
     explicit wsHandler();
     
-    bool subscribe(void (*funct)(std::string));
+    static bool subscribe(std::string event_name, void (*funct)(Value&), std::string params = "");
 
-    bool sendMessage(std::string data, void (*funct)(std::string) = nullptr);
+    static void saveSubscription(Value& data);
+
+    static bool sendMessage(std::string data, void (*funct)(Value&) = nullptr);
 
     static void messageHandler(client* client, websocketpp::connection_hdl hdl,
                         message_ptr msg);
 
-protected:
-    WebSocket* wsLocal;
 
-    websocketpp::connection_hdl connection_hdl;
+
 };
 
 

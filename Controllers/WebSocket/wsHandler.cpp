@@ -3,6 +3,8 @@
 //
 
 #include "wsHandler.h"
+
+
 using websocketpp::lib::placeholders::_1;
 using websocketpp::lib::placeholders::_2;
 wsHandler::wsHandler() {
@@ -23,7 +25,6 @@ wsHandler::wsHandler() {
 
     client& cMain = ws.c;
 
-
     ws.c.set_message_handler(bind(&wsHandler::messageHandler,&ws.c,websocketpp::lib::placeholders::_1,websocketpp::lib::placeholders::_2));
 
     ws.Start();
@@ -32,28 +33,77 @@ wsHandler::wsHandler() {
 
 void wsHandler::messageHandler(client *client, websocketpp::connection_hdl hdl, message_ptr msg) {
 
+    //Create the Json document and parse the content of the message.
+    Document document;
+    document.Parse(msg->get_payload().c_str());
+
+    //Check if is suscription event first to improve speed.
+    if(document.HasMember("method")){
+        const std::string& subscription = document["params"]["subscription"].GetString();
+        if(subscribed_functions.contains(subscription)){
+            subscribed_functions[subscription](document["params"]["result"]);//Call the storef funtion with the parameters.
+            //The function the handles the subscription has received the data.
+        }
+    }else if(document.HasMember("id")){
+        const int& id = document["id"].GetInt();
+        if(response_queue.contains(id)){
+            response_queue[id](document);
+            response_queue.erase(id);
+        }
+    }
+
 }
 
-bool wsHandler::sendMessage(std::string data, void (*funct)(std::string)) {
+bool wsHandler::sendMessage(std::string data, void (*funct)(Value&)) {
 
     int id_copy = wsHandler::id_count; // To avoid getting the id changed over the course of sending the message.
+    wsHandler::id_count++; //Increment the id so we can recive multiple messages.
     std::string msg = "{\"id\": "+ std::to_string(id_copy) +", "+ data +"}";
 
 
-    this->wsLocal->c.send(this->connection_hdl,msg,websocketpp::frame::opcode::text);
+    wsLocal->c.send(connection_hdl,msg,websocketpp::frame::opcode::text);
     if(funct != nullptr){
         wsHandler::response_queue.emplace(id_copy, funct);
     }
 
-    wsHandler::id_count++; //Increment the id so we can recive multiple messages.
 
     if(wsHandler::id_count > wsHandler::max_id){
         wsHandler::id_count = wsHandler::min_id; //reset the next id to the start of the channel.
     }
 
 
-    this->wsLocal->c.get_alog().write(websocketpp::log::alevel::app, "Sent eth_subscribe Message: "+msg);
+    wsLocal->c.get_alog().write(websocketpp::log::alevel::app, "Sent eth_subscribe Message: "+msg);
     return false;
 }
 
+
+bool wsHandler::subscribe(std::string event_name, void (*funct)(Value&), std::string params){
+    //Compose the message payload
+  std::string message = "\"method\": \"eth_subscribe\", \"params\": [\""+event_name;
+  if(params != ""){
+     message = message + ","+ params;
+  }
+
+  message = message + "\"]";
+
+  subscribed_functions.emplace(std::to_string(wsHandler::id_count), funct);
+  sendMessage(message, &wsHandler::saveSubscription);
+
+  return true;
+
+}
+
+void wsHandler::saveSubscription(Value& data){
+
+    assert(data.HasMember("result"));//si no hay result significa que ha dado un error, paramos el bot por si acaso ya que esto pasa solo al inicio.
+
+    const int& id = data["id"].GetInt();
+    const std::string& id_s = std::to_string(id);
+
+    if(subscribed_functions.contains(id_s)){
+        subscribed_functions.emplace(data["result"].GetString(), subscribed_functions[id_s]);
+        subscribed_functions.erase(id_s);
+    }
+
+}
 
