@@ -74,6 +74,7 @@ int main() {
 
     std::cout << "Now simulating attack calculations: ";
 
+
     std::cout << "/!\\ PI time:" << duration_pi.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  to_string(newReserves) <<"res: "<< to_string(priceImpact) << endl;
 
     return 0;
