@@ -17,7 +17,7 @@ protected:
     float fee;
     std::string router_address;
     std::string factory_address;
-
+public:
     virtual float calculateSlippage(uint256_t ammount_token0, uint256_t ammount_token1);
 
 
