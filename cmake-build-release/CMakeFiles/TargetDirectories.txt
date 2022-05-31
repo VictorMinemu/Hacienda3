@@ -1,3 +1,0 @@
-C:/desarollo/Hacienda3/cmake-build-release/CMakeFiles/Hacienda3.dir
-C:/desarollo/Hacienda3/cmake-build-release/CMakeFiles/edit_cache.dir
-C:/desarollo/Hacienda3/cmake-build-release/CMakeFiles/rebuild_cache.dir
