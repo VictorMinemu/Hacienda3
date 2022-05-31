@@ -13,9 +13,16 @@ using namespace std;
 using namespace std::chrono;
 using namespace boost::multiprecision;
 
+using namespace std::chrono_literals;
+
 void handlePendingTrans(Value& data){
 
     std::cout << "New transaction: " << data["params"]["result"]["hash"].GetString() << " ." << std::endl;
+}
+
+void startWS(){
+    std::cout << "Starting WS." << std::endl;
+    wsHandler wsH;
 }
 
 int main() {
@@ -87,9 +94,17 @@ int main() {
 
 
 
+    std::cout << "--------------------------------" << std::endl;
 
-    wsHandler wsH();
+
+    std::thread ws_th(startWS);
+
+
+    std::this_thread::sleep_until(system_clock::now() + seconds(2));
+    std::cout << "Subscribing WS." << std::endl;
+
     wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
+
 
 
 

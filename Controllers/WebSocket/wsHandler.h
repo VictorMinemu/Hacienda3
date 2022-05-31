@@ -16,7 +16,7 @@
 using namespace rapidjson;
 
 class wsHandler {
-
+public:
     /*ID structure for ws:
         - ID 0-1 : Reserved for starting the WS.
         - ID 2-69 : Reserved for testing.
@@ -39,7 +39,7 @@ class wsHandler {
 
 
 
-public:
+
     explicit wsHandler();
     
     static bool subscribe(std::string event_name, void (*funct)(Value&), std::string params = "");

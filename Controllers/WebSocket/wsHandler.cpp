@@ -46,6 +46,8 @@ void wsHandler::messageHandler(client *client, websocketpp::connection_hdl hdl, 
     Document document;
     document.Parse(msg->get_payload().c_str());
 
+    std::cout << "Nuevo mensaje: " << msg->get_payload() << std::endl;
+
     //Check if is suscription event first to improve speed.
     if(document.HasMember("method")){
         const std::string& subscription = document["params"]["subscription"].GetString();
