@@ -85,6 +85,15 @@ elseif(CMAKE_HOST_APPLE)
     message("LIBRARIES = ${LIBRARIES}")
 
     TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+    ## MPIR
+    INCLUDE_DIRECTORIES(/usr/local/Cellar/mpir/3.0.0/include)
+    LINK_DIRECTORIES(/usr/local/Cellar/mpir/3.0.0/lib)
+
+    file(GLOB LIBRARIES "/usr/local/Cellar/mpir/3.0.0/lib/*.dylib")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
 elseif(CMAKE_HOST_UNIX)
 
     if(NOT CMAKE_BUILD_TYPE)
