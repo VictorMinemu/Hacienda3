@@ -3,8 +3,40 @@
 //
 
 #pragma once
+#include <string>
+#include "../../Structs/Pair.h"
+#include <boost/algorithm/string.hpp>
 
+
+#include "../../Include/rapidjson/rapidjson.h"
+#include "../../Include/rapidjson/document.h"
+
+#include "../Config/Config.h"
+
+#include <queue>
+
+using namespace rapidjson;
 
 class PairData {
+
+    static bool externalDataLoaded;
+
+public:
+    static std::queue<std::string> update_queue;
+
+    static std::unordered_map<std::string, std::unordered_map<std::string, Pair>> getPair;
+    static std::unordered_map<std::string, Pair*> pairList;
+
+
+    bool loadExternalData();
+
+    static void handleWS_UpdateData(Value& value);
+
+    static void processWSQueue();
+    static void startUpdateThread();
+    static bool QueueOnGoing;
+
+protected:
+
 
 };

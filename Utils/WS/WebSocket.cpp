@@ -7,6 +7,7 @@
 #include <utility>
 #include "../../Controllers/WebSocket/wsHandler.h"
 
+
 typedef websocketpp::client<websocketpp::config::asio_client> client;
 
 using websocketpp::lib::placeholders::_1;
@@ -112,15 +113,16 @@ bool WebSocket::Prepare() {
 }
 
 
-bool WebSocket::Start() {
-
+websocketpp::connection_hdl WebSocket::Start() {
+    client::connection_ptr con;
     try {
         // Create a connection to the given URI and queue it for connection once
         // the event loop starts
         websocketpp::lib::error_code ec;
-        client::connection_ptr con = c.get_connection(this->uri, ec);
+        con = c.get_connection(this->uri, ec);
         c.connect(con);
 
+        auto test = con->get_handle();
         // Start the ASIO io_service run loop
         c.run();
 
@@ -132,7 +134,9 @@ bool WebSocket::Start() {
         std::cout << "other exception" << std::endl;
     }
 
-    return true;
+
+    return con->get_handle();
+
 }
 
 

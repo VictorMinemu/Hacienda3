@@ -7,7 +7,7 @@ add_executable(Hacienda3 main.cpp Include/baseconverter/baseconverter.cpp Includ
 
 
 ## Rest-CPP INTX & RAPIDJSON
-INCLUDE_DIRECTORIES(./Include/gmp)
+
 INCLUDE_DIRECTORIES(./Include/rest-cpp/include)
 INCLUDE_DIRECTORIES(./Include/rapidjson)
 INCLUDE_DIRECTORIES(./Include/baseconverter)
@@ -33,7 +33,18 @@ if(CMAKE_HOST_WIN32)
     find_package(OpenSSL REQUIRED)
 
 
-    target_link_libraries(Hacienda3 PRIVATE websocketpp::websocketpp ${Boost_LIBRARIES} OpenSSL::SSL OpenSSL::Crypto)
+
+    #MPIR:
+    INCLUDE_DIRECTORIES(C:/src/vcpkg/packages/mpir_x86-windows/include)
+    LINK_DIRECTORIES(C:/src/vcpkg/packages/mpir_x86-windows/lib)
+
+    file(GLOB LIBRARIES "C:/src/vcpkg/packages/mpir_x86-windows/lib/*.lib")
+    message("LIBRARIES = ${LIBRARIES}")
+
+
+
+
+    target_link_libraries(Hacienda3 PRIVATE websocketpp::websocketpp ${Boost_LIBRARIES} OpenSSL::SSL OpenSSL::Crypto ${LIBRARIES})
 
     #Otros
     #Añade OpenSSL
@@ -103,6 +114,16 @@ elseif(CMAKE_HOST_UNIX)
     LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib)
 
     file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib/*.so")
+    message("LIBRARIES = ${LIBRARIES}")
+
+    TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
+
+    ##GMP
+
+    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/mpir/3.0.0/include)
+    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/mpir/3.0.0/lib)
+
+    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/mpir/3.0.0/lib/*.so")
     message("LIBRARIES = ${LIBRARIES}")
 
     TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})

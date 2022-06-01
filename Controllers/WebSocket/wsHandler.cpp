@@ -17,25 +17,26 @@ std::unordered_map<int, void(*)(Value&)> wsHandler::response_queue;
 
 
 wsHandler::wsHandler() {
-    wsHandler::id_count = wsHandler::min_id;
+    this->id_count = this->min_id;
 
     //WebSocket ws = WebSocket("ws://" + Config::server.ip + ":" + Config::server.port);
     websocketpp::lib::error_code ec;
-    //WebSocket ws = WebSocket("ws://185.31.210.132:8546");
+    WebSocket ws = WebSocket("ws://185.31.210.132:8546");
 
-    wsHandler::wsLocal = new WebSocket("ws://185.31.210.132:8546");
-    //wsHandler::connection_hdl = wsHandler::wsLocal->c.get_connection("ws://185.31.210.132:8546", ec)->get_handle();
+    this->wsLocal = &ws;
+    this->connection_hdl = ws.c.get_connection("ws://185.31.210.132:8546", ec)->get_handle();
 
     if (ec) {
-        wsHandler::wsLocal->c.get_alog().write(websocketpp::log::alevel::app,
+        ws.c.get_alog().write(websocketpp::log::alevel::app,
                                   "Get Connection Error: "+ec.message());
         return;
     }
 
+    client& cMain = ws.c;
 
-    wsHandler::wsLocal->c.set_message_handler(bind(&wsHandler::messageHandler,&wsHandler::wsLocal->c,websocketpp::lib::placeholders::_1,websocketpp::lib::placeholders::_2));
+    ws.c.set_message_handler(bind(&wsHandler::messageHandler,&ws.c,websocketpp::lib::placeholders::_1,websocketpp::lib::placeholders::_2));
 
-    wsHandler::wsLocal->Start();
+    ws.Start();
 
 }
 
@@ -45,7 +46,7 @@ void wsHandler::messageHandler(client *client, websocketpp::connection_hdl hdl, 
     Document document;
     document.Parse(msg->get_payload().c_str());
 
-    std::cout << "Nuevo mensaje: " << msg->get_payload() << std::endl;
+    //std::cout << "Nuevo mensaje: " << msg->get_payload() << std::endl;
 
     //Check if is suscription event first to improve speed.
     if(document.HasMember("method")){
@@ -89,12 +90,12 @@ bool wsHandler::sendMessage(std::string data, void (*funct)(Value&)) {
 
 bool wsHandler::subscribe(std::string event_name, void (*funct)(Value&), std::string params){
     //Compose the message payload
-  std::string message = "\"method\": \"eth_subscribe\", \"params\": [\""+event_name;
+  std::string message = "\"method\": \"eth_subscribe\", \"params\": [\""+event_name+"\"";
   if(params != ""){
      message = message + ","+ params;
   }
 
-  message = message + "\"]";
+  message = message + "]";
 
   subscribed_functions.emplace(std::to_string(wsHandler::id_count), funct);
   sendMessage(message, &wsHandler::saveSubscription);

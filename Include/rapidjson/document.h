@@ -696,9 +696,10 @@ public:
     }
 #endif
 
-private:
-    //! Copy constructor is not permitted.
-    GenericValue(const GenericValue& rhs);
+//! Copy constructor is not permitted.
+GenericValue(const GenericValue& rhs);
+
+    private:
 
 #if RAPIDJSON_HAS_CXX11_RVALUE_REFS
     //! Moving from a GenericDocument is not permitted.

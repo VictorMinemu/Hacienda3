@@ -23,7 +23,7 @@ public:
     explicit WebSocket(std::string&& uri);
 
     bool Prepare();
-    bool Start();
+    websocketpp::connection_hdl Start();
 
 
     client c;

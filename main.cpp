@@ -2,16 +2,17 @@
 #include <string>
 #include <chrono>
 
-//Lib para uint256
-#include <boost/multiprecision/cpp_int.hpp>
-#include <boost/multiprecision/cpp_dec_float.hpp>
+#include <mpir.h>
+#include <mpirxx.h>
+#include <thread>
+
 
 #include "./Utils/PolyHex.h"
 #include "./Controllers/WebSocket/wsHandler.h"
 
 using namespace std;
 using namespace std::chrono;
-using namespace boost::multiprecision;
+
 
 using namespace std::chrono_literals;
 
@@ -46,51 +47,60 @@ int main() {
     //TODO: Make profit!!!!
 
 
-    uint256_t reserves0("5000000");
-    uint256_t reserves1("10000");
-
-    uint256_t reserves2("444");
+    mpz_class reserves0("500000000000000000000");
+    mpz_class reserves1 = 50;
 
 
-
-    uint256_t victim_t0_ammount("50500");
-    uint256_t victim_t1_ammount("100");
+    mpz_class victim_t0_ammount = 30;
+    mpz_class victim_t1_ammount = 30;
 
     auto start = high_resolution_clock::now();
 
-    std::string hexTest = "000000000000000000000000000000000000000000000000000000000000d75fc5";
+
+
+   // std::string hexTest = "000000000000000000000000000000000000000000000000000000000000d75fc5";
+    std::string hexTest = "00000000000000000000000000000000000000000000000001a055690d9db80000";
+
     std::string hexDecoded = PolyHex::ToDecimal(hexTest);
     //intx::uint256 result = hexHelper::hexstrtoint(hexTest);
 
     //intx::uint256 result = intx::from_string<intx::uint256>("1217829178271872187218972182791782819271897281927891");
 
-    uint256_t result(hexDecoded);
+    mpz_class result(hexDecoded);
 
     auto stop = high_resolution_clock::now();
     auto duration1 = duration_cast<microseconds>(stop - start);
 
-    uint256_t t1 = result/10000;
+
 
     stop = high_resolution_clock::now();
     auto duration2 = duration_cast<microseconds>(stop - start);
 
 
-
+    auto stop2 = high_resolution_clock::now();
     auto start2 = high_resolution_clock::now();
 
-    cpp_dec_float_100 newReserves = (reserves0 + victim_t0_ammount).convert_to<cpp_dec_float_100>();
-    float priceImpact = (newReserves/reserves0.convert_to<cpp_dec_float_100>()).convert_to<float>();
-    stop = high_resolution_clock::now();
-    auto duration_pi = duration_cast<microseconds>(stop - start2);
-    auto duration_total = duration_cast<microseconds>(stop - start);
-
-    std::cout << "/!\\ Decode from hex :" << duration1.count() <<"mms res: "<< to_string(result) << endl;
-    std::cout << "/!\\ Division by decimals '4' :" << duration2.count() <<"mms res: "<< to_string(t1) << endl;
-
-    std::cout << "Now simulating attack calculations: ";
+    mpz_class newReserves = reserves0 + result;
 
 
-    std::cout << "/!\\ PI time:" << duration_pi.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  to_string(newReserves) <<"res: "<< to_string(priceImpact) << endl;
+    mpf_class reserves0_f = reserves0;
+    mpf_class priceImpact = (newReserves/reserves0_f);
+
+    stop2 = high_resolution_clock::now();
+
+    auto duration_pi1 = duration_cast<microseconds>(stop - start2);
+    auto duration_pi2 = duration_cast<microseconds>(stop2 - start2);
+    auto duration_total = duration_cast<microseconds>(stop2 - start);
+
+
+
+    std::cout << "/!\\ Decode from hex :" << duration1.count() <<"mms res: "<< result << endl;
+    //std::cout << "/!\\ Division by decimals '18' :" << duration2.count() <<"mms res: "<< t1 << endl;
+
+    std::cout << "Now simulating attack calculations: " << std::endl;
+
+
+    std::cout << "/!\\ PI time:" << duration_pi1.count() + duration_pi2.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  newReserves <<"res: "<< priceImpact << endl;
 
 
 
@@ -104,6 +114,11 @@ int main() {
     std::cout << "Subscribing WS." << std::endl;
 
     wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
+    //wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
+    wsHandler::subscribe("logs", &PairData::handleWS_UpdateData, "{}");
+
+    std::cout << "Starting thread to process logs 'update pairs'." << std::endl;
+    std::thread updatePairsTH1(PairData::startUpdateThread);
 
 
 
