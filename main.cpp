@@ -125,7 +125,7 @@ int main() {
 
     std::cout << "Starting thread to process logs 'update pairs'." << std::endl;
     std::thread updatePairsTH1(PairData::startUpdateThread);
-    std::thread updatePairsTH2(PairData::startUpdateThread);
+    //std::thread updatePairsTH2(PairData::startUpdateThread);
 
 
 
