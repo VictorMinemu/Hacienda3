@@ -9,6 +9,8 @@
 
 #include "./Utils/PolyHex.h"
 #include "./Controllers/WebSocket/wsHandler.h"
+#include "./Controllers/Config/Config.h"
+#include "./Controllers/PairData/PairData.h"
 
 using namespace std;
 using namespace std::chrono;
@@ -28,6 +30,8 @@ void startWS(){
 
 int main() {
     //TODO: Load config.
+    Config::StartupConfig();
+    Config::StartupBlacklist();
 
     //TODO: Update the pair data form server.
 
@@ -108,6 +112,8 @@ int main() {
 
 
     std::thread ws_th(startWS);
+    std::thread temp_t;
+
 
 
     std::this_thread::sleep_until(system_clock::now() + seconds(2));
