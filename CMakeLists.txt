@@ -4,15 +4,21 @@ project(Hacienda3)
 set(CMAKE_CXX_STANDARD 20)
 
 add_compile_options(-m64)
-
-add_executable(Hacienda3 main.cpp Include/baseconverter/baseconverter.cpp Include/baseconverter/baseconverter.h Utils/PolyHex.cpp Utils/PolyHex.h Utils/WS/WebSocket.cpp Utils/WS/WebSocket.h Controllers/Excahnge/Excahnge_base.h Controllers/Excahnge/smart_contract/Uniswap.cpp Controllers/Excahnge/smart_contract/Uniswap.h Controllers/PairData/PairData.cpp Controllers/PairData/PairData.h Structs/Pair.h Structs/Path.h Controllers/WebSocket/wsHandler.cpp Controllers/WebSocket/wsHandler.h Controllers/Config/Config.cpp Controllers/Config/Config.h Structs/Global.h Structs/Transaction.h)
-
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/Include)
 
 ## Rest-CPP INTX & RAPIDJSON
 
-INCLUDE_DIRECTORIES(./Include/rest-cpp/include)
-INCLUDE_DIRECTORIES(./Include/rapidjson)
-INCLUDE_DIRECTORIES(./Include/baseconverter)
+INCLUDE_DIRECTORIES(${CMAKE_CURRENT_SOURCE_DIR}/Include/rest-cpp/include)
+INCLUDE_DIRECTORIES(${CMAKE_CURRENT_SOURCE_DIR}/Include/rapidjson)
+INCLUDE_DIRECTORIES(${CMAKE_CURRENT_SOURCE_DIR}/Include/baseconverter)
+
+add_executable(Hacienda3 main.cpp
+        Include/rest-cpp/src/ChunkedReaderImpl.cpp Include/rest-cpp/src/ChunkedWriterImpl.cpp Include/rest-cpp/src/ConnectionImpl.h Include/rest-cpp/src/ConnectionPoolImpl.cpp Include/rest-cpp/src/DataReaderStream.cpp Include/rest-cpp/src/IoReaderImpl.cpp Include/rest-cpp/src/IoWriterImpl.cpp Include/rest-cpp/src/NoBodyReaderImpl.cpp Include/rest-cpp/src/PlainReaderImpl.cpp Include/rest-cpp/src/PlainWriterImpl.cpp Include/rest-cpp/src/ReplyImpl.cpp Include/rest-cpp/src/ReplyImpl.h Include/rest-cpp/src/RequestBodyFileImpl.cpp Include/rest-cpp/src/RequestBodyStringImpl.cpp Include/rest-cpp/src/RequestImpl.cpp Include/rest-cpp/src/RestClientImpl.cpp Include/rest-cpp/src/SocketImpl.h Include/rest-cpp/src/TlsSocketImpl.h Include/rest-cpp/src/TlsSocketImpl.h Include/rest-cpp/src/Url.cpp Include/rest-cpp/src/url_encode.cpp
+        Include/baseconverter/baseconverter.cpp Include/baseconverter/baseconverter.h
+
+        Utils/PolyHex.cpp Utils/PolyHex.h Utils/WS/WebSocket.cpp Utils/WS/WebSocket.h Controllers/Excahnge/Excahnge_base.h Controllers/Excahnge/smart_contract/Uniswap.cpp Controllers/Excahnge/smart_contract/Uniswap.h Controllers/PairData/PairData.cpp Controllers/PairData/PairData.h Structs/Pair.h Structs/Path.h Controllers/WebSocket/wsHandler.cpp Controllers/WebSocket/wsHandler.h Controllers/Config/Config.cpp Controllers/Config/Config.h Controllers/Http/Http.cpp Controllers/Http/Http.h Structs/Global.h Structs/Transaction.h)
+
+
 
 
 

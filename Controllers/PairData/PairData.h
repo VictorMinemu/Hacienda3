@@ -10,6 +10,7 @@
 
 #include "../../Include/rapidjson/rapidjson.h"
 #include "../../Include/rapidjson/document.h"
+#include "../Http/Http.h"
 
 #include "../Config/Config.h"
 
@@ -33,7 +34,8 @@ public:
     static void handleWS_UpdateData(Value& value);
 
     static void processWSQueue();
-    static void startUpdateThread();
+
+    [[noreturn]] static void startUpdateThread();
     static bool QueueOnGoing;
 
 protected:

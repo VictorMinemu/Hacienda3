@@ -1,7 +1,7 @@
 #pragma once
 
-#include "restc-cpp/restc-cpp.h"
-#include "restc-cpp/RequestBuilder.h"
+#include "../../Include/rest-cpp/include/restc-cpp/restc-cpp.h"
+#include "../../Include/rest-cpp/include/restc-cpp/RequestBuilder.h"
 #include <future>
 #include <string>
 #include <map>

@@ -3,6 +3,11 @@
 //
 
 #include "PairData.h"
+
+
+
+#include "../Config/Config.h"
+
 std::queue<std::string> PairData::update_queue;
 
 
@@ -24,7 +29,7 @@ void PairData::handleWS_UpdateData(Value& data) {
     //Check th event signature.
     if(topics.Size() <= 1 ) return;
     if(!boost::iequals(topics[0].GetString(), Config::server.swapSign)) return;
-
+   // std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
 
     PairData::update_queue.push(result["address"].GetString());
 
@@ -32,26 +37,45 @@ void PairData::handleWS_UpdateData(Value& data) {
 
 
 void PairData::processWSQueue() {
+
+    if(PairData::update_queue.empty()) return;
     std::string pair_addr = PairData::update_queue.front();
 
     PairData::update_queue.pop();
-
-
+    if(pair_addr.size() > 42) return;
 
     std::cout << "We have to update pair addr: " << pair_addr << std::endl;
+    std::string inputData = "0x0902f1ac";
+
+
+    Http client("http://" + Config::server.ip + ":" + Config::server.webPort + "/",
+                HttpMethod::Post, {},"{\n"
+                                     "\t\"jsonrpc\":\"2.0\",\n"
+                                     "\t\"method\":\"eth_call\",\n"
+                                     "\t\"params\":[\n"
+                                     "        {\n"
+                                     "        \"to\": \""+ pair_addr + "\",\n"
+                                     "        \"data\": \""+inputData+"\",\n"
+                                     "        \"gas\": \"0xC3500\"\n"
+                                     "        }, \n"
+                                     "    \"latest\"\n"
+                                     "    ],\n"
+                                     "\t\"id\":1\n"
+                                     "}");
+
+    std::string jsonResponse = client.WebRequest();
+    std::cout << "Contract response: " << jsonResponse << std::endl;
 
 
 
-    return;
+
 
 }
 
-void PairData::startUpdateThread() {
+[[noreturn]] void PairData::startUpdateThread() {
 
-    while(PairData::QueueOnGoing){
-        if(!PairData::update_queue.empty()){
+    while(true){
             PairData::processWSQueue();
-        }
     }
 
 }
