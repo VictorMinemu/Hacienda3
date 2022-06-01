@@ -1,9 +1,8 @@
 //
-// Created by Victor Ruiz Suñe on 01/06/2022.
+// Created by Alberto Romero on 1/6/22.
 //
 
-#pragma once
+#ifndef HACIENDA3_TRANSACTION_H
+#define HACIENDA3_TRANSACTION_H
 
-struct Transaction {
-
-};
+#endif //HACIENDA3_TRANSACTION_H
