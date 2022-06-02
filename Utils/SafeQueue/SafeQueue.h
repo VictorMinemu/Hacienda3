@@ -10,6 +10,7 @@ template<class T>
 class SafeQueue {
 
     std::queue<T> q;
+
     std::mutex m;
 
 public:

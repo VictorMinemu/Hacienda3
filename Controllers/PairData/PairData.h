@@ -22,6 +22,7 @@
 
 #include <mpir.h>
 #include <mpirxx.h>
+#include <set>
 
 #include "../../Utils/SafeQueue/SafeQueue.h"
 
@@ -40,7 +41,7 @@ class PairData {
     static bool externalDataLoaded;
 
 public:
-
+    static std::set<std::string> queue_controll;
     static SafeQueue<std::string> update_queue;
     static std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> getPair;
     static std::unordered_map<std::string, Pair> pairList;

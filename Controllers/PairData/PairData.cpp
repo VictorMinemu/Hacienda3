@@ -16,7 +16,9 @@
 std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> PairData::getPair;
 std::unordered_map<std::string, Pair> PairData::pairList;
 
-SafeQueue<std::string> PairData::update_queue;//The number is the capacity.
+//Cache + duplication control.
+SafeQueue<std::string> PairData::update_queue;
+std::set<std::string> PairData::queue_controll; //This is used to control the cache duplicates
 
 bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
@@ -37,7 +39,12 @@ void PairData::handleWS_UpdateData(Value& data) {
 
     std::string res = result["address"].GetString();
 
-    PairData::update_queue.push(res);
+    if(!PairData::queue_controll.contains(res)){
+        PairData::queue_controll.emplace(res);
+        PairData::update_queue.push(res);
+
+    }
+
 
 }
 
@@ -169,8 +176,8 @@ void PairData::processWSQueue() {
 
 
 
-
-
+    //remove from queue control so it can be added again to the pending
+    PairData::queue_controll.erase(pair_addr);
 }
 
 
