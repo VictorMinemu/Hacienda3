@@ -26,7 +26,7 @@ void Transactions::handleWS_PendingTransactions(Value& data){
     tx.gas = result["gas"].GetString();
 
     Value& gasPrice = result["gasPrice"];
-    if(gasPrice.IsNull()){
+    if(gasPrice.GetType() != 5){ //5: string
         tx.maxFeePerGas = result["maxFeePerGas"].GetString();
         tx.maxPriorityFeePerGas = result["maxPriorityFeePerGas"].GetString();
     }else{
@@ -58,8 +58,40 @@ void Transactions::process_PendingTransactions(){
     tx.input = tx.input.substr(8,(tx.input.length()-8));
     std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
 
+    if(splited_data.size() > 8 ) return; //TEMPORAL
+
     mpz_class ammount_token0_victim(PolyHex::ToDecimal(splited_data[0]));
     mpz_class ammount_token1_victim(PolyHex::ToDecimal(splited_data[1]));
+
+    //Temporal from this point.
+    std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
+    std::string token1 = "0x"+splited_data.back().substr(24, 40);
+
+
+    Pair* pair = PairData::getPair[token0][token1];
+
+    if(pair == nullptr){
+        std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+        return;
+    };
+    Pair& pair_data = *pair;
+
+    mpz_class& reserves_to_use = pair_data.reserve_token0;
+    int& decimals_to_use = pair_data.decimals_token0;
+    if(token0 != pair_data.token0){
+        reserves_to_use = pair_data.reserve_token1;
+        decimals_to_use = pair_data.decimals_token1;
+    }
+
+
+    mpz_class decimals_to_add;
+    mpz_class base = 10;
+    mpz_ui_pow_ui (decimals_to_add.get_mpz_t(), 10, decimals_to_use);
+
+    mpf_class reserves_with_decimals = reserves_to_use * decimals_to_add;
+
+
+    mpf_class PI = (ammount_token0_victim+reserves_with_decimals)/reserves_with_decimals;
 
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = duration_cast<std::chrono::microseconds>(stop - start);
@@ -68,5 +100,5 @@ void Transactions::process_PendingTransactions(){
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
     //Check if signature is from one of our Exchanges.
 
-    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count()) << " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<<reserves_with_decimals << " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
 }

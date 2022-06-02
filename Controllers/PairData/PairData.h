@@ -54,11 +54,12 @@ public:
     static void updatePairOnMaps(Pair& pair_info);
 
     static void processWSQueue();
-
+    static void helper_add_to_map(Pair &pair);
     [[noreturn]] static void startUpdateThread();
     static bool QueueOnGoing;
 
 protected:
+
 
 
 };

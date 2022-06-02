@@ -183,47 +183,52 @@ void PairData::updatePairOnMaps(Pair& pair_info){
         Pair& og_pair = PairData::pairList[pair_info.pair_addr];
         og_pair.reserve_token0 = pair_info.reserve_token0;
         og_pair.reserve_token1 = pair_info.reserve_token1;
+    } else{
+        helper_add_to_map(pair_info);
+
+    }
+
+}
+
+void PairData::helper_add_to_map(Pair &pair_info){
+    PairData::pairList.emplace(pair_info.pair_addr, pair_info);
+    //Check if we already have the token in our array.
+    if(PairData::getPair.contains(pair_info.token0)){
+        //This is redundant as it shoud always be true because is a new pair.
+        /* Disabled for speed
+        if(!PairData::getPair[pair_info.token0].contains(pair_info.token1)){
+
+        }
+         */
+        PairData::getPair[pair_info.token0].emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
     }else{
-        PairData::pairList.emplace(pair_info.pair_addr, pair_info);
-        //Check if we already have the token in our array.
-        if(PairData::getPair.contains(pair_info.token0)){
-            //This is redundant as it shoud always be true because is a new pair.
-            /* Disabled for speed
-            if(!PairData::getPair[pair_info.token0].contains(pair_info.token1)){
+        //Here we add a new token to our array.
 
-            }
-             */
-            PairData::getPair[pair_info.token0].emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
-        }else{
-            //Here we add a new token to our array.
+        //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
+        std::unordered_map<std::string, Pair*> temp_map;
+        temp_map.emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
+        PairData::getPair.emplace(pair_info.token0, temp_map);
 
-            //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
-            std::unordered_map<std::string, Pair*> temp_map;
-            temp_map.emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
-            PairData::getPair.emplace(pair_info.token0, temp_map);
-
-        }
+    }
 
 
-        //Now we do exactly the same but in reverse.
-        //Check if we already have the token in our array.
-        if(PairData::getPair.contains(pair_info.token1)){
-            //This is redundant as it shoud always be true because is a new pair.
-            /* Disabled for speed
-            if(!PairData::getPair[pair_info.token0].contains(pair_info.token1)){
-
-            }
-             */
-            PairData::getPair[pair_info.token1].emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
-        }else{
-            //Here we add a new token to our array.
-
-            //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
-            std::unordered_map<std::string, Pair*> temp_map;
-            temp_map.emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
-            PairData::getPair.emplace(pair_info.token1, temp_map);
+    //Now we do exactly the same but in reverse.
+    //Check if we already have the token in our array.
+    if(PairData::getPair.contains(pair_info.token1)){
+        //This is redundant as it shoud always be true because is a new pair.
+        /* Disabled for speed
+        if(!PairData::getPair[pair_info.token0].contains(pair_info.token1)){
 
         }
+         */
+        PairData::getPair[pair_info.token1].emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
+    }else{
+        //Here we add a new token to our array.
+
+        //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
+        std::unordered_map<std::string, Pair*> temp_map;
+        temp_map.emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
+        PairData::getPair.emplace(pair_info.token1, temp_map);
 
     }
 
@@ -243,3 +248,4 @@ void addNewPair(std::string pair_addr){
     }
 
 }
+

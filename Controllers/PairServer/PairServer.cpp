@@ -110,7 +110,7 @@ void PairServer::Fetch()
 
                 // Save Pair and continue
                 PairData::pairList.emplace(newPair.pair_addr, newPair);
-                PairData::updatePairOnMaps(newPair);
+                PairData::helper_add_to_map(newPair);
 
                 pairsCountDone++;
             }

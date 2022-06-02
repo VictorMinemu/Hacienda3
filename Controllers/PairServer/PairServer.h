@@ -18,6 +18,8 @@
 #include <mpir.h>
 #include <mpirxx.h>
 
+#include<boost/algorithm/string.hpp>
+
 struct DataSeed {
     std::unordered_map<std::string, std::unordered_map<std::string, std::string>> FactoryToContractMap; // {Factory, ContractAddress, RouterAddress}
 };

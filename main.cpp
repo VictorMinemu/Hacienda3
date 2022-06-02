@@ -143,7 +143,8 @@ int main() {
 
 
 
-    std::cout << std::endl << std::endl << "STATUS: RUNNING" << std::endl;
+    std::cout << std::endl << std::endl << "STATUS: RUNNING | Pairs:" <<  std::to_string(PairData::pairList.size()) << " | TOKEN COMBINATIONS: " << std::to_string(PairData::getPair.size()) << std::endl;
+
     std::cin.ignore();
 
     return 0;
