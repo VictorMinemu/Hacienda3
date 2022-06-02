@@ -17,6 +17,13 @@
 #include <queue>
 #include <unordered_map>
 
+#include "../../Utils/StringConverter/StringConverter.h"
+#include "../../Utils/PolyHex.h"
+
+#include <mpir.h>
+#include <mpirxx.h>
+
+
 using namespace rapidjson;
 
 class PairData {
@@ -26,13 +33,16 @@ class PairData {
 public:
     static std::queue<std::string> update_queue;
 
-    static std::unordered_map<std::string, std::unordered_map<std::string, Pair>> getPair;
-    static std::unordered_map<std::string, Pair*> pairList;
+    static std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> getPair;
+    static std::unordered_map<std::string, Pair> pairList;
 
 
     bool loadExternalData();
 
     static void handleWS_UpdateData(Value& value);
+
+    static void addNewPair(std::string pair_addr);
+    static void updatePairOnMaps(Pair& pair_info);
 
     static void processWSQueue();
 
