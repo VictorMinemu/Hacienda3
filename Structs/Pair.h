@@ -17,6 +17,7 @@ struct Pair {
     std::string exchange_router;
     std::string factory_address;
     std::string pair_addr;
+    int pool_decimals = 18; //Useless
     //Token 0
     std::string token0;
     mpz_class reserve_token0;

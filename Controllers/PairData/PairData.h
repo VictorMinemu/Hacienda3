@@ -14,7 +14,7 @@
 
 #include "../Config/Config.h"
 
-#include <queue>
+
 #include <unordered_map>
 
 #include "../../Utils/StringConverter/StringConverter.h"
@@ -23,19 +23,27 @@
 #include <mpir.h>
 #include <mpirxx.h>
 
+#include "../../Utils/SafeQueue/SafeQueue.h"
+
+
+
 
 using namespace rapidjson;
+
+
+
+
+unsigned constexpr QUEUE_CAPACITY = 500;
 
 class PairData {
 
     static bool externalDataLoaded;
 
 public:
-    static std::queue<std::string> update_queue;
 
+    static SafeQueue<std::string> update_queue;
     static std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> getPair;
     static std::unordered_map<std::string, Pair> pairList;
-
 
     bool loadExternalData();
 

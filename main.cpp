@@ -11,7 +11,10 @@
 #include "./Controllers/WebSocket/wsHandler.h"
 #include "./Controllers/Config/Config.h"
 #include "./Controllers/PairData/PairData.h"
+#include "./Controllers/Transactions/Transactions.h"
 
+
+#include "./global.h"
 using namespace std;
 using namespace std::chrono;
 
@@ -117,16 +120,22 @@ int main() {
 
 
     std::this_thread::sleep_until(system_clock::now() + seconds(2));
-    std::cout << "Subscribing WS." << std::endl;
+    std::cout << "Starting WS." << std::endl << std::endl;
 
-    wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
-    //wsHandler::subscribe("newPendingTransactions", &handlePendingTrans);
+    std::cout << "------------Subscribing to pending transactions: ------------"  << std::endl;
+    wsHandler::subscribe("newPendingTransactions", &Transactions::handleWS_PendingTransactions);
+    std::cout << "Starting threads to process pending Transactions." << std::endl;
+    std::thread process_pending_transactionsTH1(Transactions::start_thread);
+    std::thread process_pending_transactionsTH2(Transactions::start_thread);
+    std::thread process_pending_transactionsTH3(Transactions::start_thread);
+    std::thread process_pending_transactionsTH4(Transactions::start_thread);
+
+    std::cout << "------------Subscribing to LOGS: ------------" << std::endl;
     wsHandler::subscribe("logs", &PairData::handleWS_UpdateData, "{}");
-
-    std::cout << "Starting thread to process logs 'update pairs'." << std::endl;
+    std::cout << "Starting threads to process logs 'update pairs'." << std::endl;
     std::thread updatePairsTH1(PairData::startUpdateThread);
-    //std::thread updatePairsTH2(PairData::startUpdateThread);
-
+    std::thread updatePairsTH2(PairData::startUpdateThread);
+    std::thread updatePairsTH3(PairData::startUpdateThread);
 
 
 

@@ -1,0 +1,36 @@
+//
+// Created by Victor Ruiz Suñe on 02/06/2022.
+//
+
+#pragma once
+
+#include "../../Utils/SafeQueue/SafeQueue.h"
+
+#include "../../Structs/Transaction.h"
+#include "../../Include/rapidjson/rapidjson.h"
+#include "../../Include/rapidjson/document.h"
+
+#include <string>
+#include <iostream>
+using namespace rapidjson;
+
+
+class Transactions {
+
+public:
+    static SafeQueue<Transaction> pending_transactions;
+
+    static void handleWS_PendingTransactions(Value& data);
+
+    static void process_PendingTransactions();
+
+    [[noreturn]] static void start_thread(){
+        while(true){
+            Transactions::process_PendingTransactions();
+        }
+    }
+
+
+};
+
+

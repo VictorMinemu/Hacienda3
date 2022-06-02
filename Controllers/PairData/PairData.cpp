@@ -3,16 +3,20 @@
 //
 
 #include "PairData.h"
-
+#include "../../global.h"
 
 
 #include "../Config/Config.h"
 
-std::queue<std::string> PairData::update_queue;
+
+
+
 
 
 std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> PairData::getPair;
 std::unordered_map<std::string, Pair> PairData::pairList;
+
+SafeQueue<std::string> PairData::update_queue;//The number is the capacity.
 
 bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
@@ -29,9 +33,11 @@ void PairData::handleWS_UpdateData(Value& data) {
     //Check th event signature.
     if(topics.Size() <= 1 ) return;
     if(!boost::iequals(topics[0].GetString(), Config::server.swapSign)) return;
-   // std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
+   std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
 
-    PairData::update_queue.push(result["address"].GetString());
+    std::string res = result["address"].GetString();
+
+    PairData::update_queue.push(res);
 
 }
 
@@ -39,10 +45,10 @@ void PairData::handleWS_UpdateData(Value& data) {
 //This function is done just to have a Legacy version. This shoud not be in production.
 void PairData::processWSQueue() {
 
-    if(PairData::update_queue.empty()) return;
-    std::string pair_addr = PairData::update_queue.front();
+    std::string pair_addr;
+    if(!PairData::update_queue.next(pair_addr)) return;
 
-    PairData::update_queue.pop();
+
     if(pair_addr.size() > 42) return;
 
 
@@ -97,7 +103,6 @@ void PairData::processWSQueue() {
     if(!doc2.HasMember("result")) return;
     std::string token1 = doc2["result"].GetString();
     token1 = token1.substr(26, 66);
-    std::cout << "T1: " << token1 << std::endl;
 
     //Get the pair info from the old smart contract.
 
@@ -133,7 +138,7 @@ void PairData::processWSQueue() {
     if(!doc_r.HasMember("result")) return;
 
     std::string result = doc_r["result"].GetString();
-    std::vector<std::string> queryVector = StringConverter::split(result, 64);
+    std::vector<std::string> queryVector = StringConverter::split(StringConverter::remove0x(result), 64);
     Pair pair_data;
     //000000000000000000000000641ca8d96b01db1e14a5fba16bc1e5e508a45f2b000000000000000000000000385eeac5cb85a38a9a07a70c73e0a3271cfb54a700000000000000000000000044a6e0be76e1d9620a7f76588e4509fe4fa8e8c800000000000000000000000000000000000000000000049b235246f24d9a802e0000000000000000000000000000000000000000000164fec54a004ae29adc950000000000000000000000000000000000000000000000000000000000000012
 
@@ -147,9 +152,12 @@ void PairData::processWSQueue() {
 
 
 
-    std::cout << "We have to update pair addr: " << pair_addr << " data: " << jsonResponse << std::endl << "Payload: " << json_payload << std::endl;
 
     PairData::updatePairOnMaps(pair_data);
+
+    //std::cout << "We have to update pair addr: " << pair_addr << " data: " << jsonResponse << std::endl << "Payload: " << json_payload << std::endl;
+   // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
+    std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
 
     /*
     Document doc3;
