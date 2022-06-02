@@ -14,7 +14,7 @@ struct Pair {
     //TODO: Pre calcualte the minimum ammout to make profit so we don't need to calculate on attack.
     bool reversed = false;
 
-    std::string exchange_router;
+    std::string* exchange_router;
     std::string factory_address;
     std::string pair_addr;
     int pool_decimals = 18; //Useless

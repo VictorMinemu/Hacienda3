@@ -87,9 +87,9 @@ void PairServer::Fetch()
 
                 try {
                     newPair.pair_addr = pairRaw["pairAddr"].GetString();
-                    newPair.exchange_router = map.second.begin()->second;
+                    newPair.exchange_router = &map.second.begin()->second;
                     newPair.pool_decimals = pairRaw["pairDecimals"].GetInt();
-                    newPair.factory_address = pairRaw["routerFactoryAddr"].GetString();
+                    newPair.factory_address = factoryAddr;
                     newPair.token0 = pairRaw["token0Addr"].GetString();
                     newPair.decimals_token0 = pairRaw["token0Decimals"].GetInt();
                     newPair.token1 = pairRaw["token1Addr"].GetString();
