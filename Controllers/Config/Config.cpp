@@ -34,6 +34,7 @@ void Config::StartupConfig()
     preparedServer.ip = document["ip"].GetString();
     preparedServer.port = document["port"].GetString();
     preparedServer.webPort = document["webPort"].GetString();
+    preparedServer.explorerPort = document["explorerPort"].GetString();
     preparedServer.secure = true;
     preparedServer.polygonscanApiKey = document["polygonscanApiKey"].GetString();
     preparedServer.quickswapSmartContractAddress = document["quickswapSmartContractAddress"].GetString();

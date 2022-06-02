@@ -8,11 +8,6 @@
 
 #include "../Config/Config.h"
 
-
-
-
-
-
 std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> PairData::getPair;
 std::unordered_map<std::string, Pair> PairData::pairList;
 
@@ -35,7 +30,7 @@ void PairData::handleWS_UpdateData(Value& data) {
     //Check th event signature.
     if(topics.Size() <= 1 ) return;
     if(!boost::iequals(topics[0].GetString(), Config::server.swapSign)) return;
-   std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
+    std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
 
     std::string res = result["address"].GetString();
 
@@ -69,13 +64,13 @@ void PairData::processWSQueue() {
                                      "\t\"params\":[\n"
                                      "        {\n"
                                      "        \"to\": \""+ pair_addr + "\",\n"
-                                     "        \"data\": \""+inputData+"\",\n"
-                                     "        \"gas\": \"0xC3500\"\n"
-                                     "        }, \n"
-                                     "    \"latest\"\n"
-                                     "    ],\n"
-                                     "\t\"id\":1\n"
-                                     "}");
+                                                                       "        \"data\": \""+inputData+"\",\n"
+                                                                                                        "        \"gas\": \"0xC3500\"\n"
+                                                                                                        "        }, \n"
+                                                                                                        "    \"latest\"\n"
+                                                                                                        "    ],\n"
+                                                                                                        "\t\"id\":1\n"
+                                                                                                        "}");
 
     std::string jsonResponse = client.WebRequest();
     Document doc;
@@ -87,19 +82,19 @@ void PairData::processWSQueue() {
     //Here we get the token1
     inputData = "0xd21220a7";
     Http client2("http://" + Config::server.ip + ":" + Config::server.webPort + "/",
-                HttpMethod::Post, {},"{\n"
-                                     "\t\"jsonrpc\":\"2.0\",\n"
-                                     "\t\"method\":\"eth_call\",\n"
-                                     "\t\"params\":[\n"
-                                     "        {\n"
-                                     "        \"to\": \""+ pair_addr + "\",\n"
-                                                                       "        \"data\": \""+inputData+"\",\n"
-                                                                                                        "        \"gas\": \"0xC3500\"\n"
-                                                                                                        "        }, \n"
-                                                                                                        "    \"latest\"\n"
-                                                                                                        "    ],\n"
-                                                                                                        "\t\"id\":1\n"
-                                                                                                        "}");
+                 HttpMethod::Post, {},"{\n"
+                                      "\t\"jsonrpc\":\"2.0\",\n"
+                                      "\t\"method\":\"eth_call\",\n"
+                                      "\t\"params\":[\n"
+                                      "        {\n"
+                                      "        \"to\": \""+ pair_addr + "\",\n"
+                                                                        "        \"data\": \""+inputData+"\",\n"
+                                                                                                         "        \"gas\": \"0xC3500\"\n"
+                                                                                                         "        }, \n"
+                                                                                                         "    \"latest\"\n"
+                                                                                                         "    ],\n"
+                                                                                                         "\t\"id\":1\n"
+                                                                                                         "}");
 
     jsonResponse = client2.WebRequest();
 
@@ -163,7 +158,7 @@ void PairData::processWSQueue() {
     PairData::updatePairOnMaps(pair_data);
 
     //std::cout << "We have to update pair addr: " << pair_addr << " data: " << jsonResponse << std::endl << "Payload: " << json_payload << std::endl;
-   // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
+    // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
     std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
 
     /*
@@ -236,7 +231,6 @@ void PairData::updatePairOnMaps(Pair& pair_info){
 
 
 
-
 void addNewPair(std::string pair_addr){
 
 
@@ -245,7 +239,7 @@ void addNewPair(std::string pair_addr){
 [[noreturn]] void PairData::startUpdateThread() {
 
     while(true){
-            PairData::processWSQueue();
+        PairData::processWSQueue();
     }
 
 }

@@ -3,6 +3,7 @@
   "ip" : "185.31.210.132",
   "port": "8546",
   "webPort": "8545",
+  "explorerPort": "1300",
   "secure": false,
   "polygonscanApiKey": "ZYDKDENNC52MQHVAKC92BZEMQ2EQTEAHZ7",
   "quickswapSmartContractAddress": "0x1af4234a5895ed3a04621d2a844deb2b27286109",

@@ -2,6 +2,7 @@
 // Created by Victor Ruiz Suñe on 01/06/2022.
 //
 #include <string>
+#include <unordered_map>
 
 #pragma once
 
@@ -19,6 +20,7 @@ struct Server {
     std::string ip;
     std::string port;
     std::string webPort;
+    std::string explorerPort;
 
     bool secure;
 
@@ -43,4 +45,5 @@ struct Server {
     double maxPercentageBelowStandardGas;
 
     std::string swapSign;
+
 };

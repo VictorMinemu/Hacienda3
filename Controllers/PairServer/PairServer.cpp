@@ -1,0 +1,123 @@
+//
+// Created by Alberto Romero on 2/6/22.
+//
+
+#include "PairServer.h"
+
+bool PairServer::Initialized;
+DataSeed PairServer::Seed;
+
+void PairServer::DoDataSeed()
+{
+    if (!Seed.FactoryToContractMap.empty()) {
+        std::cout << std::endl << "DataSeed already done." << std::endl;
+        return;
+    }
+
+    // Quickswap
+    auto qs = "0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32";
+    Seed.FactoryToContractMap.emplace(qs,
+                                      std::unordered_map<std::string, std::string>());
+        Seed.FactoryToContractMap[qs].emplace("0xb8b3f33938f6b62e28df6a4d7060fb88e90db68f", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff");
+
+    // Sushiswap
+    auto sw = "0xc35DADB65012eC5796536bD9864eD8773aBc74C4";
+    Seed.FactoryToContractMap.emplace(sw,
+                                      std::unordered_map<std::string, std::string>());
+        Seed.FactoryToContractMap[sw].emplace("0x869e50f28e59d4996f7042cf9ee8991b2cb96a97", "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506");
+
+    // Any other DataSeed here.
+
+    std::cout << std::endl << "DataSeed done." << std::endl;
+}
+
+void PairServer::Fetch()
+{
+    if (Initialized) {
+        std::cout << std::endl << "PairServer already fetched." << std::endl;
+        return;
+    }
+
+    for (auto& map : Seed.FactoryToContractMap)
+    {
+        const std::string& factoryAddr = map.first;
+
+        Http clientForCount = Http("http://" + Config::server.ip + ":" + Config::server.explorerPort + "/v1/explorer/count/" + factoryAddr
+                , HttpMethod::Get);
+
+        std::string jsonResponseForCount = clientForCount.WebRequest();
+        Document docForCount;
+        docForCount.Parse(jsonResponseForCount.c_str());
+
+        int pairsCount = 0;
+
+        try {
+            pairsCount = docForCount.GetInt();
+            if (pairsCount == 0)
+                throw std::runtime_error("c murio");
+
+        } catch (std::exception& ex) {
+            std::cout << std::endl << "Error parsing PairExplorer.Count" << std::endl;
+            break;
+        }
+
+        std::cout << std::endl << "About to catch " << pairsCount << " pairs for Factory: " << factoryAddr << std::endl;
+
+        int pairsCountDone = 0;
+        int greeple = 10000;
+
+        while (pairsCount - 1 > pairsCountDone) {
+
+            Http clientForPairs = Http("http://" + Config::server.ip + ":" + Config::server.explorerPort + "/v1/explorer/get/" + factoryAddr
+                 + "/" + std::to_string(pairsCountDone) + "/" + std::to_string(greeple), HttpMethod::Get);
+
+            std::string jsonResponseForPairs = clientForPairs.WebRequest();
+            Document docForPairs;
+            docForPairs.Parse(jsonResponseForPairs.c_str());
+
+            if (docForPairs.HasParseError() || docForPairs.GetType() != 4) { // type 4 is array.
+                std::cout << std::endl << "Error parsing raw Pair document." << std::endl;
+                break;
+            }
+
+            for(auto& pairRaw : docForPairs.GetArray()){
+                Pair newPair;
+
+                //std::cout << "debug:: " << pairsCountDone << std::endl;
+
+                try {
+                    newPair.pair_addr = pairRaw["pairAddr"].GetString();
+                    newPair.exchange_router = map.second.begin()->second;
+                    newPair.pool_decimals = pairRaw["pairDecimals"].GetInt();
+                    newPair.factory_address = pairRaw["routerFactoryAddr"].GetString();
+                    newPair.token0 = pairRaw["token0Addr"].GetString();
+                    newPair.decimals_token0 = pairRaw["token0Decimals"].GetInt();
+                    newPair.token1 = pairRaw["token1Addr"].GetString();
+                    newPair.decimals_token1 = pairRaw["token1Decimals"].GetInt();
+
+                    if (newPair.decimals_token0 == 0 || newPair.decimals_token1 == 0) // Es un token prehistorico!
+                        continue;
+
+                    // Reserves
+                    newPair.reserve_token0 = mpz_class(pairRaw["token0Reserves"].GetString());
+                    newPair.reserve_token1 = mpz_class(pairRaw["token1Reserves"].GetString());
+                }
+
+                catch (std::exception& ex) {
+                    std::cout << std::endl << "Error parsing a Pair from the Explorer. Current catch-point: " << pairsCountDone << std::endl;
+                    break;
+                }
+
+                // Save Pair and continue
+                PairData::pairList.emplace(newPair.pair_addr, newPair);
+                PairData::updatePairOnMaps(newPair);
+
+                pairsCountDone++;
+            }
+        }
+
+        std::cout << std::endl << "Pairs are ready for Factory: " << factoryAddr << std::endl;
+    }
+
+    Initialized = true;
+}

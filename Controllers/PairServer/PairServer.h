@@ -1,0 +1,34 @@
+//
+// Created by Alberto Romero on 2/6/22.
+//
+
+// Implementation of .NET PairServer
+
+#pragma once
+
+#include <string>
+#include "../Config/Config.h"
+#include "../../Include/rapidjson/rapidjson.h"
+#include "../../Include/rapidjson/document.h"
+#include "../Http/Http.h"
+
+#include "../../Structs/Pair.h"
+#include "../PairData/PairData.h"
+
+#include <mpir.h>
+#include <mpirxx.h>
+
+struct DataSeed {
+    std::unordered_map<std::string, std::unordered_map<std::string, std::string>> FactoryToContractMap; // {Factory, ContractAddress, RouterAddress}
+};
+
+class PairServer {
+
+public:
+    static bool Initialized;
+    static DataSeed Seed;
+
+    static void DoDataSeed();
+    static void Fetch();
+
+};

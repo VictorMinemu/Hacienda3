@@ -12,6 +12,7 @@
 #include "./Controllers/Config/Config.h"
 #include "./Controllers/PairData/PairData.h"
 #include "./Controllers/Transactions/Transactions.h"
+#include "./Controllers/PairServer/PairServer.h"
 
 
 #include "./global.h"
@@ -32,11 +33,13 @@ void startWS(){
 }
 
 int main() {
-    //TODO: Load config.
+    // Load Config
     Config::StartupConfig();
     Config::StartupBlacklist();
 
-    //TODO: Update the pair data form server.
+    // DataSeed and load from .NET PairServer
+    PairServer::DoDataSeed();
+    PairServer::Fetch();
 
     //TODO: check if pair data lenth is different from last time paths were generated, if is diferent calculate paths.
 
