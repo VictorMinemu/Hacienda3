@@ -9,6 +9,10 @@
 #include "../../Structs/Transaction.h"
 #include "../../Include/rapidjson/rapidjson.h"
 #include "../../Include/rapidjson/document.h"
+#include "../../Utils/StringConverter/StringConverter.h"
+#include "../../Utils/PolyHex.h"
+#include <mpir.h>
+#include <mpirxx.h>
 
 #include <string>
 #include <iostream>

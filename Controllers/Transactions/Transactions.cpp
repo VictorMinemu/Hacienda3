@@ -14,6 +14,7 @@ SafeQueue<Transaction> Transactions::pending_transactions;
 
 void Transactions::handleWS_PendingTransactions(Value& data){
 
+
     Value& result = data["params"]["result"];
     Transaction tx;
 
@@ -39,10 +40,33 @@ void Transactions::handleWS_PendingTransactions(Value& data){
 }
 
 
+
+
 void Transactions::process_PendingTransactions(){
     Transaction tx;
 
     if(!Transactions::pending_transactions.next(tx)) return;
+    auto start = std::chrono::high_resolution_clock::now();
+    //Start processig the transaction.
+    //! /!\ Time is critical.
+    tx.input = StringConverter::remove0x(tx.input);
+    std::string method_signature = tx.input.substr(0,8);
 
-    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count()) << " New transaction: " << tx.hash << " GasLimit: " << tx.gas << std::endl ;
+    if(method_signature != "8803dbee" && method_signature != "38ed1739") return;
+
+
+    tx.input = tx.input.substr(8,(tx.input.length()-8));
+    std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
+
+    mpz_class ammount_token0_victim(PolyHex::ToDecimal(splited_data[0]));
+    mpz_class ammount_token1_victim(PolyHex::ToDecimal(splited_data[1]));
+
+    auto stop = std::chrono::high_resolution_clock::now();
+    auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+    //Decode input to individual 64 bits strips.
+
+    //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
+    //Check if signature is from one of our Exchanges.
+
+    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count()) << " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
 }
