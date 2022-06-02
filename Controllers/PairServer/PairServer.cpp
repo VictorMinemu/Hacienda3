@@ -116,7 +116,7 @@ void PairServer::Fetch()
             }
         }
 
-        std::cout << std::endl << "Pairs are ready for Factory: " << factoryAddr << std::endl;
+        std::cout << "Pairs are ready for Factory: " << factoryAddr << std::endl;
     }
 
     Initialized = true;
