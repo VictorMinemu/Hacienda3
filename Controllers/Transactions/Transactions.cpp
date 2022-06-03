@@ -71,6 +71,12 @@ void Transactions::process_PendingTransactions(){
     std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
     std::string token1 = "0x"+splited_data.back().substr(24, 40);
 
+    //swapTokensForExactTokens has the tokens inverted.
+    if(method_signature == "8803dbee"){
+        std::swap(token0, token1);//Change token0 for token1 and vice versa.
+    }
+
+
 
     Pair* pair = PairData::getPair[token0][token1][tx.to];
 
@@ -81,19 +87,23 @@ void Transactions::process_PendingTransactions(){
 
     Pair& pair_data = *pair;
 
-    mpf_class reserves_to_use = pair_data.reserve_token0;
-    if(token0 != pair_data.token0){
-        reserves_to_use = pair_data.reserve_token1;
+    mpf_class reserves_to_use = pair_data.reserve_token1;
+    if(token1 != pair_data.token1){
+        reserves_to_use = pair_data.reserve_token0;
 
     }
 
 
     if(reserves_to_use <= 0) return;
 
-    mpf_class PI = (ammount_token0_victim+reserves_to_use)/reserves_to_use;
+    mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+
+    if(PI > 2){
+        std::cout << "PI grande: " << token0 << " res: " << reserves_to_use << " Ammount: " << ammount_token0_victim << std::endl;
+    }
     //Decode input to individual 64 bits strips.
 
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"

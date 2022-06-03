@@ -43,7 +43,12 @@ class PairData {
 public:
     static std::set<std::string> queue_controll;
     static SafeQueue<std::string> update_queue;
-    static std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> getPair;
+
+    /*
+     * Uso getPair[token0addr][token1addr][exhange_router_addr]
+     * @return
+     */
+    static std::unordered_map<std::string, std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > > getPair;
     static std::unordered_map<std::string, Pair> pairList;
 
     bool loadExternalData();

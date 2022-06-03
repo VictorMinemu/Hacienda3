@@ -193,6 +193,10 @@ void PairData::updatePairOnMaps(Pair& pair_info){
 void PairData::helper_add_to_map(Pair &pair_info){
     PairData::pairList.emplace(pair_info.pair_addr, pair_info);
     //Check if we already have the token in our array.
+
+
+    std::unordered_map<std::string, Pair*> temp_map_exchange;
+    temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
     if(PairData::getPair.contains(pair_info.token0)){
         //This is redundant as it shoud always be true because is a new pair.
         /* Disabled for speed
@@ -206,8 +210,8 @@ void PairData::helper_add_to_map(Pair &pair_info){
         //Here we add a new token to our array.
 
         //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
-        std::unordered_map<std::string, Pair*> temp_map;
-        temp_map.emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
+        std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > temp_map;
+        temp_map.emplace(pair_info.token1, temp_map_exchange);
         PairData::getPair.emplace(pair_info.token0, temp_map);
 
     }
@@ -222,13 +226,13 @@ void PairData::helper_add_to_map(Pair &pair_info){
 
         }
          */
-        PairData::getPair[pair_info.token1].emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
+        PairData::getPair[pair_info.token1].emplace(pair_info.token0, temp_map_exchange);
     }else{
         //Here we add a new token to our array.
 
         //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
-        std::unordered_map<std::string, Pair*> temp_map;
-        temp_map.emplace(pair_info.token0, &PairData::pairList[pair_info.pair_addr]);
+        std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > temp_map;
+        temp_map.emplace(pair_info.token0, temp_map_exchange);
         PairData::getPair.emplace(pair_info.token1, temp_map);
 
     }
