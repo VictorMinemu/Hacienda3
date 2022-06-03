@@ -40,8 +40,6 @@ void Transactions::handleWS_PendingTransactions(Value& data){
 }
 
 
-
-
 void Transactions::process_PendingTransactions(){
     Transaction tx;
 
@@ -84,12 +82,6 @@ void Transactions::process_PendingTransactions(){
     }
 
 
-    mpz_class decimals_to_add;
-    mpz_class base = 10;
-    mpz_ui_pow_ui (decimals_to_add.get_mpz_t(), 10, decimals_to_use);
-
-    mpf_class reserves_with_decimals = reserves_to_use * decimals_to_add;
-
 
     mpf_class PI = (ammount_token0_victim+reserves_with_decimals)/reserves_with_decimals;
 
@@ -100,5 +92,5 @@ void Transactions::process_PendingTransactions(){
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
     //Check if signature is from one of our Exchanges.
 
-    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<<reserves_with_decimals << " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
 }
