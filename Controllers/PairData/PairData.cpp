@@ -8,7 +8,7 @@
 
 #include "../Config/Config.h"
 
-std::unordered_map<std::string, std::unordered_map<std::string, Pair*>> PairData::getPair;
+std::unordered_map<std::string, std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > > PairData::getPair;
 std::unordered_map<std::string, Pair> PairData::pairList;
 
 //Cache + duplication control.
@@ -200,7 +200,8 @@ void PairData::helper_add_to_map(Pair &pair_info){
 
         }
          */
-        PairData::getPair[pair_info.token0].emplace(pair_info.token1, &PairData::pairList[pair_info.pair_addr]);
+
+        PairData::getPair[pair_info.token0].emplace(pair_info.token1, temp_map_exchange);
     }else{
         //Here we add a new token to our array.
 

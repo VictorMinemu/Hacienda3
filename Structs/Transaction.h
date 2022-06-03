@@ -13,6 +13,7 @@
 using namespace std;
 struct Transaction {
     std::string from;
+    std::string to;
     std::string hash;
 
     //GAS PARAMS:

@@ -20,6 +20,12 @@ void Transactions::handleWS_PendingTransactions(Value& data){
 
     tx.hash = result["hash"].GetString();
     tx.from = result["from"].GetString();
+    Value& to = result["to"];
+    if (to.GetType() != 5) return;
+
+
+    tx.to = to.GetString();
+
     tx.value = result["value"].GetString();
     tx.input = result["input"].GetString();
     tx.type = result["type"].GetString();
@@ -66,12 +72,13 @@ void Transactions::process_PendingTransactions(){
     std::string token1 = "0x"+splited_data.back().substr(24, 40);
 
 
-    Pair* pair = PairData::getPair[token0][token1];
+    Pair* pair = PairData::getPair[token0][token1][tx.to];
 
     if(pair == nullptr){
         std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
         return;
-    };
+    }
+
     Pair& pair_data = *pair;
 
     mpf_class reserves_to_use = pair_data.reserve_token0;
@@ -80,8 +87,6 @@ void Transactions::process_PendingTransactions(){
 
     }
 
-
-    std::cout << "reserves to use: " << reserves_to_use  << std::endl;
 
     if(reserves_to_use <= 0) return;
 
@@ -95,4 +100,5 @@ void Transactions::process_PendingTransactions(){
     //Check if signature is from one of our Exchanges.
 
     std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << std::endl;
 }
