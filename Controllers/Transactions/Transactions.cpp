@@ -74,16 +74,18 @@ void Transactions::process_PendingTransactions(){
     };
     Pair& pair_data = *pair;
 
-    mpz_class& reserves_to_use = pair_data.reserve_token0;
-    int& decimals_to_use = pair_data.decimals_token0;
+    mpf_class reserves_to_use = pair_data.reserve_token0;
     if(token0 != pair_data.token0){
         reserves_to_use = pair_data.reserve_token1;
-        decimals_to_use = pair_data.decimals_token1;
+
     }
 
 
+    std::cout << "reserves to use: " << reserves_to_use  << std::endl;
 
-    mpf_class PI = (ammount_token0_victim+reserves_with_decimals)/reserves_with_decimals;
+    if(reserves_to_use <= 0) return;
+
+    mpf_class PI = (ammount_token0_victim+reserves_to_use)/reserves_to_use;
 
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = duration_cast<std::chrono::microseconds>(stop - start);

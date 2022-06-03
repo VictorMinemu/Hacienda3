@@ -184,7 +184,7 @@ void PairData::updatePairOnMaps(Pair& pair_info){
         og_pair.reserve_token0 = pair_info.reserve_token0;
         og_pair.reserve_token1 = pair_info.reserve_token1;
     } else{
-        helper_add_to_map(pair_info);
+        PairData::helper_add_to_map(pair_info);
 
     }
 
