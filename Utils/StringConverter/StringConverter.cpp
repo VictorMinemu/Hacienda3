@@ -184,3 +184,11 @@ std::vector<std::string> StringConverter::ASCIIClean(std::string& ascii) {
     return asciiSplit;
 }
 
+std::string StringConverter::prepareAddres(std::string& addr){
+
+    std::string result = addr;
+    StringConverter::remove0x(result);
+
+    return "000000000000000000000000" + result;
+}
+

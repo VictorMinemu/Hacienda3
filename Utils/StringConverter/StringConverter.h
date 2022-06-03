@@ -19,6 +19,7 @@ public:
     static std::string RemoveDecimalOnString(std::string& subject, char search);
     static std::string hexToASCII(std::string& hex);
     static std::vector<std::string> ASCIIClean(std::string& ascii);
+    static std::string prepareAddres(std::string& addr);
 };
 
 

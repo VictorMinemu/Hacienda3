@@ -12,4 +12,5 @@ struct Path {
     int hoops;
 
     std::vector<std::string> swap_path;
+    std::string swap_path_str;
 };

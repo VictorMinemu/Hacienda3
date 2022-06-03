@@ -5,6 +5,7 @@
 #pragma once
 #include <string>
 #include "../../Structs/Pair.h"
+#include "../../Structs/Path.h"
 #include <boost/algorithm/string.hpp>
 
 
@@ -16,6 +17,8 @@
 
 
 #include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 #include "../../Utils/StringConverter/StringConverter.h"
 #include "../../Utils/PolyHex.h"
@@ -52,7 +55,7 @@ public:
     static std::unordered_map<std::string, std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > > getPair;
     static std::unordered_map<std::string, Pair> pairList;
 
-    bool loadExternalData();
+
 
     static void handleWS_UpdateData(Value& value);
 
@@ -63,6 +66,9 @@ public:
     static void helper_add_to_map(Pair &pair);
     [[noreturn]] static void startUpdateThread();
     static bool QueueOnGoing;
+
+    static void generatePaths();
+    static Path findPath(std::string tokenI, std::string tokenF, std::string factory_addr = "", std::string exclude_token = "");
 
 protected:
 

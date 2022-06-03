@@ -2,13 +2,13 @@
 // Created by Victor Ruiz Suñe on 31/05/2022.
 //
 
-#ifndef HACIENDA3_UNISWAP_H
-#define HACIENDA3_UNISWAP_H
+#pragma once
+
+#include "../Excahnge_base.h"
 
 
-class Uniswap {
+class Uniswap : Excahnge_base{
 
 };
 
 
-#endif //HACIENDA3_UNISWAP_H

@@ -7,6 +7,7 @@
 #include <string>
 #include "Path.h"
 
+#include <map>
 #include <mpir.h>
 #include <mpirxx.h>
 
@@ -30,7 +31,9 @@ struct Pair {
 
     //PATHS
     bool processed = false;
-    std::vector<Path> paths;
+    std::map<std::string, std::map<int,std::vector<Path> > > paths;//path[tokenInicial][0: BUY/ 1:SELL] = paths;
+    //path[token0][excahnge] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
+    //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
 
 
 };

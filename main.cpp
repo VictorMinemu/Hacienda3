@@ -14,6 +14,8 @@
 #include "./Controllers/Transactions/Transactions.h"
 #include "./Controllers/PairServer/PairServer.h"
 
+#include "./Controllers/Wallet/Wallet.h"
+
 
 #include "./global.h"
 using namespace std;
@@ -56,74 +58,16 @@ int main() {
 
     //TODO: Make profit!!!!
 
-
-    mpz_class reserves0("500000000000000000000");
-    mpz_class reserves1 = 50;
-
-
-    mpz_class victim_t0_ammount = 30;
-    mpz_class victim_t1_ammount = 30;
-
-    auto start = high_resolution_clock::now();
+    //LOAD THIS FROM CONFIG IN PRODUCTION:
+    Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(1));
 
 
-
-   // std::string hexTest = "000000000000000000000000000000000000000000000000000000000000d75fc5";
-    std::string hexTest = "00000000000000000000000000000000000000000000000001a055690d9db80000";
-
-    std::string hexDecoded = PolyHex::ToDecimal(hexTest);
-    //intx::uint256 result = hexHelper::hexstrtoint(hexTest);
-
-    //intx::uint256 result = intx::from_string<intx::uint256>("1217829178271872187218972182791782819271897281927891");
-
-    mpz_class result(hexDecoded);
-
-    auto stop = high_resolution_clock::now();
-    auto duration1 = duration_cast<microseconds>(stop - start);
-
-
-
-    stop = high_resolution_clock::now();
-    auto duration2 = duration_cast<microseconds>(stop - start);
-
-
-    auto stop2 = high_resolution_clock::now();
-    auto start2 = high_resolution_clock::now();
-
-    mpz_class newReserves = reserves0 + result;
-
-
-    mpf_class reserves0_f = reserves0;
-    mpf_class priceImpact = (newReserves/reserves0_f);
-
-    stop2 = high_resolution_clock::now();
-
-    auto duration_pi1 = duration_cast<microseconds>(stop - start2);
-    auto duration_pi2 = duration_cast<microseconds>(stop2 - start2);
-    auto duration_total = duration_cast<microseconds>(stop2 - start);
-
-
-
-    std::cout << "/!\\ Decode from hex :" << duration1.count() <<"mms res: "<< result << endl;
-    //std::cout << "/!\\ Division by decimals '18' :" << duration2.count() <<"mms res: "<< t1 << endl;
-
-    std::cout << "Now simulating attack calculations: " << std::endl;
-
-
-    std::cout << "/!\\ PI time:" << duration_pi1.count() + duration_pi2.count() << "mms | Total: " << duration_total.count() <<"mms || r suma: " <<  newReserves <<"res: "<< priceImpact << endl;
-
-
-
-    std::cout << "--------------------------------" << std::endl;
-
-
+    std::cout << "Starting WS." << std::endl << std::endl;
     std::thread ws_th(startWS);
     std::thread temp_t;
 
-
-
     std::this_thread::sleep_until(system_clock::now() + seconds(2));
-    std::cout << "Starting WS." << std::endl << std::endl;
+
 
     std::cout << "------------Subscribing to pending transactions: ------------"  << std::endl;
     wsHandler::subscribe("newPendingTransactions", &Transactions::handleWS_PendingTransactions);
