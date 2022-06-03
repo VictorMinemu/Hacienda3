@@ -109,6 +109,8 @@ void PairData::helper_add_to_map(Pair &pair_info){
 
     }
 
+
+
 }
 
 
@@ -187,7 +189,7 @@ void PairData::generatePaths() {
 std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, std::string factory_addr, std::string router_addr, std::string exclude_token){
     std::vector<Path> paths;
 
-    if(!(PairData::getPair[tokenF].size() > 1)) return paths;//Not enought pairs to make a search.
+    if(PairData::getPair[tokenF].size() <= 1) return paths;//Not enought pairs to make a search.
 
     std::queue<std::string> tokens_to_check;//Store the tokens that we checked to avoid wasting time.
 
@@ -216,40 +218,7 @@ std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, st
             //Return.
         }
 
-        /*
-        Pair* pairPtr;
 
-        try {
-            std::string token_pri_temp = token_addr_principal;
-
-            pairPtr = PairData::getPair[tokenI][token_addr_principal][router_addr];
-            if (pairPtr == nullptr)
-                throw std::runtime_error("bambolia");
-
-            std::vector<std::string>& result = path.swap_path;
-
-            result.insert(result.cbegin(), tokenF);
-            result.insert(result.cbegin(), token_pri_temp);
-            result.insert(result.cbegin(), tokenI);
-
-            path.swap_path_str = StringConverter::prepareAddres(tokenF);
-            path.swap_path_str =  StringConverter::prepareAddres(token_pri_temp) + path.swap_path_str;
-            path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
-            path.hoops = 2;
-
-            std::cout << "Path de 3 encontrado: " << path.swap_path_str << std::endl;
-
-            paths.push_back(path);
-
-
-
-
-        } catch (std::exception& ex) {
-            //std::cout << "(processWSQueue) Pair not found, maybe very new, pair_addr: " << pair_addr << std::endl;
-
-        }
-
-        */
 
         tokens_to_check.push(token_addr_principal);
         std::unordered_map<std::string, std::string> trail; //K: Current V:Past
@@ -257,7 +226,12 @@ std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, st
         std::set<std::string> visited_tokens; //Store the tokens that we already checked.
         while(!tokens_to_check.empty()){
             hoops++;
-            if (hoops > max_hoops) continue; //Speed up search. Having to much hoops makes it very difficult to make profit.
+            if (hoops > max_hoops){
+                std::queue<std::string> empty_queue;
+                std::swap(tokens_to_check, empty_queue);
+                break;
+            }
+            //Speed up search. Having to much hoops makes it very difficult to make profit.
             std::string tokenToCheck = tokens_to_check.front();
             tokens_to_check.pop();
 
@@ -267,26 +241,30 @@ std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, st
                    // hoops++;
                     visited_tokens.emplace(token_addr);
 
-                   trail.emplace(token_addr, tokenToCheck);
+
                    if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
                        continue;
                    }
                    if(exclude_token != "" && token_addr_principal == token_addr) continue;
 
+                    trail.emplace(token_addr, tokenToCheck);
                     if(token_addr == tokenI){
+                        std::cout << "Found Path" << std::endl;
                         std::queue<std::string> empty_queue;
                         std::swap(tokens_to_check, empty_queue);
 
                         std::vector<std::string>& result = path.swap_path;
-                        result.insert(result.cbegin(), token_addr);
-                        path.swap_path_str = StringConverter::prepareAddres(tokenF);
+                        //result.insert(result.cbegin(), token_addr);
+                        result.push_back(token_addr);
+                        path.swap_path_str = StringConverter::prepareAddres(tokenI);
                         std::string previous = trail[token_addr];
-                        while(previous != tokenI){
-                            path.swap_path_str =  StringConverter::prepareAddres(previous) + path.swap_path_str;
-                            result.insert(result.cbegin(), previous);
+                        while(previous != tokenF && !previous.empty()){
+                            path.swap_path_str = path.swap_path_str + StringConverter::prepareAddres(previous);
+                            result.push_back(previous);
+                            ///result.insert(result.cbegin(), previous);
                             previous = trail[previous];
                         }
-                        result.insert(result.cbegin(), tokenI);
+                        // result.insert(result.cbegin(), tokenF);
                         path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
                         path.hoops = result.size() -1;
                         paths.push_back(path);
@@ -301,6 +279,8 @@ std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, st
                     }
 
 
+
+                }else{
 
                 }
             }
