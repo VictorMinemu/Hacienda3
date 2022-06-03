@@ -133,7 +133,7 @@ void PairData::generatePaths() {
         for (const auto &[factory, unused]: PairServer::Seed.FactoryToContractMap) {
             std::cout << "Starting to generate paths for: " << factory << std::endl;
 
-            for (const auto &[pairAddr, pairObj]: pairList) {
+            for (auto &[pairAddr, pairObj]: pairList) {
 
                 for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
                     if (!boost::iequals(pairObj.factory_address, factory)) return;
@@ -148,15 +148,19 @@ void PairData::generatePaths() {
                         attack_buy_paths.emplace(0, std::vector<Path>()); //0: BUY PATHS
                         attack_buy_paths.emplace(1, std::vector<Path>()); //1: SELL PATHS
                         pairObj.paths.emplace(pairObj.token0, attack_buy_paths);
+                        pairObj.paths.emplace(pairObj.token1, attack_buy_paths);
                     }
-                    attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
-                    pairObj.paths.emplace(pairObj.token0, )
 
+
+                    //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
+                    pairObj.paths[pairObj.token0][0].push_back(PairData::findPath(baseToken_addr, pairObj.token1, factory, pairObj.token0));
+                    pairObj.paths[pairObj.token0][1].push_back(PairData::findPath(pairObj.token0, baseToken_addr, factory, pairObj.token1));
 
 
                     //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
-
                     //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
+                    pairObj.paths[pairObj.token1][0].push_back(PairData::findPath(baseToken_addr, pairObj.token0, factory, pairObj.token1));
+                    pairObj.paths[pairObj.token1][1].push_back(PairData::findPath(pairObj.token1, baseToken_addr, factory, pairObj.token0));
                 }
 
             }
@@ -174,14 +178,24 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
     for (const auto &[token_addr_principal, pairFromToken_principal]: PairData::getPair[tokenF]) {
         std::set<std::string> visited_tokens; //Store the tokens that we already checked.
         int hoops = 0;
-        if(tokenF == tokenI){
 
-            //Return.
-        }
 
         if(!(factory_addr != "") && !pairFromToken_principal.contains(factory_addr)) {
 
             continue;
+        }
+
+        if(tokenI == token_addr_principal && (exclude_token != "" && token_addr_principal != exclude_token)){
+            std::vector<std::string>& result = path.swap_path;
+            result.insert(result.cbegin(), token_addr_principal);
+            path.swap_path_str = StringConverter::prepareAddres(tokenF);
+
+            result.insert(result.cbegin(), tokenI);
+            path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
+            path.hoops = result.size() -1;
+
+            return path;
+            //Return.
         }
 
 
@@ -191,16 +205,17 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
             std::string tokenToCheck = tokens_to_check.front();
             tokens_to_check.pop();
 
-            bool found = false;
             for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
                 if (!visited_tokens.contains(tokenToCheck)) {
                    // hoops++;
+                   visited_tokens.emplace(tokenToCheck);
                    trail.emplace(token_addr, tokenToCheck);
                    if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
                        continue;
                    }
+                   if(exclude_token != "" && token_addr_principal == token_addr) continue;
 
-                    if(token_addr == tokenF){
+                    if(token_addr == tokenI){
                         std::queue<std::string> empty_queue;
                         std::swap(tokens_to_check, empty_queue);
 
@@ -209,12 +224,12 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
                         path.swap_path_str = StringConverter::prepareAddres(tokenF);
                         std::string previous = trail[token_addr];
                         while(previous != tokenI){
-                            path.swap_path_str =  StringConverter::prepareAddres(previous) + result_p.swap_path_str;
+                            path.swap_path_str =  StringConverter::prepareAddres(previous) + path.swap_path_str;
                             result.insert(result.cbegin(), previous);
                             previous = trail[previous];
                         }
                         result.insert(result.cbegin(), tokenI);
-                        path.swap_path_str =  StringConverter::prepareAddres(tokenI) + result_p.swap_path_str;
+                        path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
                         path.hoops = result.size() -1;
 
                         return path;

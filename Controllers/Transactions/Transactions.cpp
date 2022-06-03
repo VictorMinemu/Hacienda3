@@ -110,5 +110,15 @@ void Transactions::process_PendingTransactions(){
     //Check if signature is from one of our Exchanges.
 
     std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::vector<Path>& buy_path = pair_data.paths[token0][0];
+    std::vector<Path>& sell_path = pair_data.paths[token0][1];
+    if(buy_path.size() >0){
+        std::cout << "First path to buy: " << buy_path[0].swap_path_str << std::endl;
+    }
+
+    if(sell_path.size() >0){
+        std::cout << "First path to buy: " << sell_path[0].swap_path_str << std::endl;
+    }
+
     std::cout << std::endl;
 }
