@@ -254,3 +254,208 @@ void addNewPair(std::string pair_addr){
 
 }
 
+void PairData::generatePaths() {
+
+
+        //Obtenemos los router
+        for (const auto &[factory, unused]: PairServer::Seed.FactoryToContractMap) {
+            std::cout << "Starting to generate paths for: " << factory << std::endl;
+
+            for (const auto &[pairAddr, pairObj]: pairList) {
+
+                for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
+                    if (!boost::iequals(pairObj.factory_address, factory)) return;
+
+
+                    //Calculo path para atacar a los buy.
+                    //token-base -> token1 -> token0 -> token-base *Atacamos a un buy.
+                    //path[token0][token1] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
+
+                    if(!pairObj.paths.contains(pairObj.token0)){
+                        std::map<int, std::vector<Path>> attack_buy_paths;
+                        attack_buy_paths.emplace(0, std::vector<Path>()); //0: BUY PATHS
+                        attack_buy_paths.emplace(1, std::vector<Path>()); //1: SELL PATHS
+                        pairObj.paths.emplace(pairObj.token0, attack_buy_paths);
+                    }
+                    attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
+                    pairObj.paths.emplace(pairObj.token0, )
+
+
+
+                    //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
+
+                    //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
+                }
+
+            }
+            std::cout << "Finished generating paths for: " << factory << std::endl;
+        }
+
+
+}
+
+Path PairData::findPath(std::string tokenI, std::string tokenF, std::string factory_addr, std::string exclude_token){
+    Path path;
+
+    std::queue<std::string> tokens_to_check;//Store the tokens that we checked to avoid wasting time.
+
+    for (const auto &[token_addr_principal, pairFromToken_principal]: PairData::getPair[tokenF]) {
+        std::set<std::string> visited_tokens; //Store the tokens that we already checked.
+        int hoops = 0;
+        if(tokenF == tokenI){
+
+            //Return.
+        }
+
+        if(!(factory_addr != "") && !pairFromToken_principal.contains(factory_addr)) {
+
+            continue;
+        }
+
+
+        tokens_to_check.push(token_addr_principal);
+        std::unordered_map<std::string, std::string> trail; //K: Current V:Past
+        while(!tokens_to_check.empty()){
+            std::string tokenToCheck = tokens_to_check.front();
+            tokens_to_check.pop();
+
+            bool found = false;
+            for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
+                if (!visited_tokens.contains(tokenToCheck)) {
+                   // hoops++;
+                   trail.emplace(token_addr, tokenToCheck);
+                   if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
+                       continue;
+                   }
+
+                    if(token_addr == tokenF){
+                        std::queue<std::string> empty_queue;
+                        std::swap(tokens_to_check, empty_queue);
+
+                        std::vector<std::string>& result = path.swap_path;
+                        result.insert(result.cbegin(), token_addr);
+                        path.swap_path_str = StringConverter::prepareAddres(tokenF);
+                        std::string previous = trail[token_addr];
+                        while(previous != tokenI){
+                            path.swap_path_str =  StringConverter::prepareAddres(previous) + result_p.swap_path_str;
+                            result.insert(result.cbegin(), previous);
+                            previous = trail[previous];
+                        }
+                        result.insert(result.cbegin(), tokenI);
+                        path.swap_path_str =  StringConverter::prepareAddres(tokenI) + result_p.swap_path_str;
+                        path.hoops = result.size() -1;
+
+                        return path;
+
+
+                        //Return.
+                    }else{
+                        tokens_to_check.push(token_addr);
+
+                    }
+
+                }
+            }
+
+
+
+
+          }
+
+    }
+
+    return path;
+
+}
+
+
+void PairData::processWSQueue() {
+    std::string pair_addr;
+    if(!PairData::update_queue.next(pair_addr)) return;
+
+
+    if(pair_addr.size() > 42)
+        return;
+
+    //Pair* pP = &pairRef;
+
+    Pair* pairPtr;
+
+    // faster than map.contains (helps when we have many pairs)
+    try {
+
+        pairPtr = &PairData::pairList[pair_addr];
+        if (pairPtr == nullptr)
+            throw std::runtime_error("bambolia");
+
+    } catch (std::exception& ex) {
+        std::cout << "(processWSQueue) Pair not found, maybe very new, pair_addr: " << pair_addr << std::endl;
+        return;
+    }
+
+    Pair& pairRef = *pairPtr; // even tough it comes from a unkown router, the pair address will exist.
+
+
+    // Get the correct contract address
+    const std::string& contract_addr = PairServer::Seed.FactoryToContractMap[pairRef.factory_address].begin()->first;
+    if (contract_addr.empty()) {
+        std::cout << "(processWSQueue) No contract found for factory_address: " << pairRef.factory_address << std::endl;
+        return;
+    }
+
+    std::string pair_addr_copy = pair_addr;
+    std::string inputData = "0x2923a16d000000000000000000000000" + StringConverter::remove0x(pair_addr_copy);
+
+    Http client("http://" + Config::server.ip + ":" + Config::server.webPort + "/",
+                HttpMethod::Post, {},"{\n"
+                                     "\t\"jsonrpc\":\"2.0\",\n"
+                                     "\t\"method\":\"eth_call\",\n"
+                                     "\t\"params\":[\n"
+                                     "        {\n"
+                                     "        \"to\": \""+ contract_addr + "\",\n"
+                                                                       "        \"data\": \""+inputData+"\",\n"
+                                                                                                        "        \"gas\": \"0xC3500\"\n"
+                                                                                                        "        }, \n"
+                                                                                                        "    \"latest\"\n"
+                                                                                                        "    ],\n"
+                                                                                                        "\t\"id\":1\n"
+                                                                                                        "}");
+
+    std::string jsonResponse = client.WebRequest();
+
+    Document reservesDoc;
+    reservesDoc.Parse(jsonResponse.c_str());
+
+    if(reservesDoc.HasParseError() || reservesDoc["result"].GetType() != 4) return;
+
+    std::string abiResponse = reservesDoc["result"].GetString();
+    StringConverter::remove0x(abiResponse);
+
+    auto queryVector = StringConverter::split(abiResponse, 64);
+    if (queryVector.empty() || queryVector.size() < 2) return; // prevent breaking reserves.
+
+    pairRef.reserve_token0 =  mpz_class( PolyHex::ToDecimal(queryVector[0]) );
+    pairRef.reserve_token1 =  mpz_class( PolyHex::ToDecimal(queryVector[1]) );
+
+
+
+    //PairData::updatePairOnMaps(pair_data); // not needed, its a reference already
+    std::cout << "Updated reserves for pair_addr: " << pair_addr << std::endl;
+
+    //std::cout << "We have to update pair addr: " << pair_addr << " data: " << jsonResponse << std::endl << "Payload: " << json_payload << std::endl;
+    // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
+    std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
+
+    /*
+    Document doc3;
+    doc3.Parse(jsonResponse.c_str());
+    if(!doc.HasMember("result")) return;
+    std::string token0 = doc["result"].GetString();
+    token0 = token0.substr(26, 66);
+     */
+
+
+    //remove from queue control so it can be added again to the pending
+    PairData::queue_controll.erase(pair_addr);
+}
+

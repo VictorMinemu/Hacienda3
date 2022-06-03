@@ -120,4 +120,5 @@ void PairServer::Fetch()
     }
 
     Initialized = true;
+    PairData::generatePaths();
 }

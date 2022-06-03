@@ -26,7 +26,8 @@
 
 #include "../../Utils/SafeQueue/SafeQueue.h"
 
-
+#include "../PairServer/PairServer.h"
+#include "../Wallet/Wallet.h"
 
 
 using namespace rapidjson;
