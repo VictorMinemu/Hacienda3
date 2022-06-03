@@ -59,6 +59,8 @@ void Transactions::process_PendingTransactions(){
     if(method_signature != "8803dbee" && method_signature != "38ed1739") return;
 
 
+
+
     tx.input = tx.input.substr(8,(tx.input.length()-8));
     std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
 

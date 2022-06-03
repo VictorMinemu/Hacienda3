@@ -68,7 +68,7 @@ public:
     static bool QueueOnGoing;
 
     static void generatePaths();
-    static Path findPath(std::string tokenI, std::string tokenF, std::string factory_addr = "", std::string exclude_token = "");
+    static std::vector<Path> findPaths(std::string tokenI, std::string tokenF, std::string factory_addr = "", std::string router_addr = "", std::string exclude_token = "");
 
 protected:
 

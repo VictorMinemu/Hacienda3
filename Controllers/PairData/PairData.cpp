@@ -134,9 +134,9 @@ void PairData::generatePaths() {
             std::cout << "Starting to generate paths for: " << factory << std::endl;
 
             for (auto &[pairAddr, pairObj]: pairList) {
-
+                if (!boost::iequals(pairObj.factory_address, factory)) continue;
                 for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
-                    if (!boost::iequals(pairObj.factory_address, factory)) return;
+
 
 
                     //Calculo path para atacar a los buy.
@@ -153,14 +153,28 @@ void PairData::generatePaths() {
 
 
                     //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
-                    pairObj.paths[pairObj.token0][0].push_back(PairData::findPath(baseToken_addr, pairObj.token1, factory, pairObj.token0));
-                    pairObj.paths[pairObj.token0][1].push_back(PairData::findPath(pairObj.token0, baseToken_addr, factory, pairObj.token1));
+                    pairObj.paths[pairObj.token0][0] = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                    pairObj.paths[pairObj.token0][1] = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
 
 
                     //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
                     //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
-                    pairObj.paths[pairObj.token1][0].push_back(PairData::findPath(baseToken_addr, pairObj.token0, factory, pairObj.token1));
-                    pairObj.paths[pairObj.token1][1].push_back(PairData::findPath(pairObj.token1, baseToken_addr, factory, pairObj.token0));
+                    pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
+                    pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                    //Simulación.
+
+                    std::cout << "Paths: "<<std::endl;
+                    std::vector<Path>& buy_path = pairObj.paths[pairObj.token0][0];
+                    std::vector<Path>& sell_path = pairObj.paths[pairObj.token0][1];
+                    if(buy_path.size() >0){
+                        std::cout << "First path to buy: " << buy_path[0].swap_path_str  << " size: " << buy_path.size() << std::endl;
+                    }
+
+                    if(sell_path.size() >0){
+                        std::cout << "First path to sell: " << sell_path[0].swap_path_str << " size: " << sell_path.size() << std::endl;
+                    }
+
                 }
 
             }
@@ -170,14 +184,15 @@ void PairData::generatePaths() {
 
 }
 
-Path PairData::findPath(std::string tokenI, std::string tokenF, std::string factory_addr, std::string exclude_token){
-    Path path;
+std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, std::string factory_addr, std::string router_addr, std::string exclude_token){
+    std::vector<Path> paths;
+
+    if(!(PairData::getPair[tokenF].size() > 1)) return paths;//Not enought pairs to make a search.
 
     std::queue<std::string> tokens_to_check;//Store the tokens that we checked to avoid wasting time.
 
-    for (const auto &[token_addr_principal, pairFromToken_principal]: PairData::getPair[tokenF]) {
-        std::set<std::string> visited_tokens; //Store the tokens that we already checked.
-        int hoops = 0;
+    for ( auto &[token_addr_principal, pairFromToken_principal]: PairData::getPair[tokenF]) {
+        Path path;
 
 
         if(!(factory_addr != "") && !pairFromToken_principal.contains(factory_addr)) {
@@ -185,30 +200,73 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
             continue;
         }
 
-        if(tokenI == token_addr_principal && (exclude_token != "" && token_addr_principal != exclude_token)){
+        if((exclude_token != "" && token_addr_principal == exclude_token)) continue;
+
+        if(tokenI == token_addr_principal){
             std::vector<std::string>& result = path.swap_path;
             result.insert(result.cbegin(), token_addr_principal);
             path.swap_path_str = StringConverter::prepareAddres(tokenF);
 
             result.insert(result.cbegin(), tokenI);
             path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
-            path.hoops = result.size() -1;
+            path.hoops = result.size() == 1;
 
-            return path;
+            paths.push_back(path);
+            continue;
             //Return.
         }
 
+        /*
+        Pair* pairPtr;
+
+        try {
+            std::string token_pri_temp = token_addr_principal;
+
+            pairPtr = PairData::getPair[tokenI][token_addr_principal][router_addr];
+            if (pairPtr == nullptr)
+                throw std::runtime_error("bambolia");
+
+            std::vector<std::string>& result = path.swap_path;
+
+            result.insert(result.cbegin(), tokenF);
+            result.insert(result.cbegin(), token_pri_temp);
+            result.insert(result.cbegin(), tokenI);
+
+            path.swap_path_str = StringConverter::prepareAddres(tokenF);
+            path.swap_path_str =  StringConverter::prepareAddres(token_pri_temp) + path.swap_path_str;
+            path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
+            path.hoops = 2;
+
+            std::cout << "Path de 3 encontrado: " << path.swap_path_str << std::endl;
+
+            paths.push_back(path);
+
+
+
+
+        } catch (std::exception& ex) {
+            //std::cout << "(processWSQueue) Pair not found, maybe very new, pair_addr: " << pair_addr << std::endl;
+
+        }
+
+        */
 
         tokens_to_check.push(token_addr_principal);
         std::unordered_map<std::string, std::string> trail; //K: Current V:Past
+        int hoops = 0;
+        std::set<std::string> visited_tokens; //Store the tokens that we already checked.
         while(!tokens_to_check.empty()){
+            hoops++;
+            if (hoops > max_hoops) continue; //Speed up search. Having to much hoops makes it very difficult to make profit.
             std::string tokenToCheck = tokens_to_check.front();
             tokens_to_check.pop();
 
+
             for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
-                if (!visited_tokens.contains(tokenToCheck)) {
+                if (!visited_tokens.contains(token_addr)) {
                    // hoops++;
-                   visited_tokens.emplace(tokenToCheck);
+                    visited_tokens.emplace(token_addr);
+
                    trail.emplace(token_addr, tokenToCheck);
                    if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
                        continue;
@@ -231,8 +289,9 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
                         result.insert(result.cbegin(), tokenI);
                         path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
                         path.hoops = result.size() -1;
+                        paths.push_back(path);
+                        break; // Así evitamos que otros pairs tambien encuentren este token.
 
-                        return path;
 
 
                         //Return.
@@ -240,6 +299,8 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
                         tokens_to_check.push(token_addr);
 
                     }
+
+
 
                 }
             }
@@ -249,9 +310,10 @@ Path PairData::findPath(std::string tokenI, std::string tokenF, std::string fact
 
           }
 
+
     }
 
-    return path;
+    return paths;
 
 }
 
@@ -282,8 +344,10 @@ void PairData::processWSQueue() {
 
     Pair& pairRef = *pairPtr; // even tough it comes from a unkown router, the pair address will exist.
 
+    if(pairRef.exchange_router == "new") return; //New pair, we don't know from where it comes.
 
     // Get the correct contract address
+
     const std::string& contract_addr = PairServer::Seed.FactoryToContractMap[pairRef.factory_address].begin()->first;
     if (contract_addr.empty()) {
         std::cout << "(processWSQueue) No contract found for factory_address: " << pairRef.factory_address << std::endl;
@@ -333,13 +397,6 @@ void PairData::processWSQueue() {
     // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
     std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
 
-    /*
-    Document doc3;
-    doc3.Parse(jsonResponse.c_str());
-    if(!doc.HasMember("result")) return;
-    std::string token0 = doc["result"].GetString();
-    token0 = token0.substr(26, 66);
-     */
 
 
     //remove from queue control so it can be added again to the pending

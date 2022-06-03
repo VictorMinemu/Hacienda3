@@ -39,6 +39,9 @@ int main() {
     Config::StartupConfig();
     Config::StartupBlacklist();
 
+    //LOAD THIS FROM CONFIG IN PRODUCTION:
+    Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(1));
+
     // DataSeed and load from .NET PairServer
     PairServer::DoDataSeed();
     PairServer::Fetch();
@@ -58,8 +61,7 @@ int main() {
 
     //TODO: Make profit!!!!
 
-    //LOAD THIS FROM CONFIG IN PRODUCTION:
-    Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(1));
+
 
 
     std::cout << "Starting WS." << std::endl << std::endl;
