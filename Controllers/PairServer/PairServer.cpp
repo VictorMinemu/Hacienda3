@@ -130,16 +130,45 @@ void PairServer::Fetch()
     pairFileia.open ("pairPaths.bin");
 
     if(pairFileia && pairFileia.peek() != std::ifstream::traits_type::eof()){
-        std::cout << "We have paths saved in file, loading them." << std::endl;
+        std::cout << "We have paths saved in file, loading them..." << std::endl;
 
         boost::archive::text_iarchive ia(pairFileia);
 
         static std::unordered_map<std::string, Pair> pairList_temp;
 
-        //ia >> pairList_temp;
+        ia >> pairList_temp;
+
+        for (auto &[pairAddr, pair_file]: pairList_temp) {
+
+            Pair& local_pair = PairData::pairList[pairAddr];
+
+            local_pair.paths = pair_file.paths;
+            local_pair.processed = pair_file.processed;
+            local_pair.hasBothPath = pair_file.hasBothPath;
+
+        }
+
+        pairFileia.close();
+        std::cout << "Pairs loaded from file." << std::endl;
 
     }
 
 
     PairData::generatePaths();
+
+    std::cout << "Saving new paths to local file...." << std::endl;
+    std::ofstream pairFileOut;
+
+    pairFileOut.open ("pairPaths.bin");
+
+    boost::archive::text_oarchive oarch(pairFileOut);
+
+    oarch << PairData::pairList;
+
+    pairFileOut.close();
+
+    std::cout << "All done, path loaded and saved." << std::endl;
+
+
+
 }

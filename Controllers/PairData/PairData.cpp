@@ -18,7 +18,7 @@ std::set<std::string> PairData::queue_controll; //This is used to control the ca
 bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
 
-const int max_hoops = 3;
+const int max_hoops = 4;
 
 
 
@@ -32,7 +32,7 @@ void PairData::handleWS_UpdateData(Value& data) {
     //Check th event signature.
     if(topics.Size() <= 1 ) return;
     if(!boost::iequals(topics[0].GetString(), Config::server.swapSign)) return;
-    std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
+    //std::cout << "1 -We have to update pair addr: " << result["address"].GetString() << std::endl;
 
     std::string res = result["address"].GetString();
 
@@ -139,6 +139,8 @@ void PairData::generatePaths() {
             std::cout << "Starting to generate paths for: " << factory << std::endl;
 
             for (auto &[pairAddr, pairObj]: pairList) {
+
+                if(pairObj.processed) continue;
                 if (!boost::iequals(pairObj.factory_address, factory)) continue;
                 for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
 
@@ -250,7 +252,7 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
                     path.swap_path_str =  path.swap_path_str + StringConverter::prepareAddres(tokenF_c);
                     path.hoops = result.size() -1;
                     paths.push_back(path);
-                    break; // Así evitamos que otros pairs tambien encuentren este token.
+                    continue; // Así evitamos que otros pairs tambien encuentren este token.
 
 
                 }

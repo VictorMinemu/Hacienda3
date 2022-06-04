@@ -11,7 +11,14 @@
 #include <mpir.h>
 #include <mpirxx.h>
 
+#include <fstream>
+
+// include headers that implement a archive in simple text format
+#include <boost/archive/text_oarchive.hpp>
+#include <boost/archive/text_iarchive.hpp>
+
 struct Pair {
+    friend class boost::serialization::access;
     //TODO: Pre calcualte the minimum ammout to make profit so we don't need to calculate on attack.
     bool reversed = false;
 
@@ -34,6 +41,14 @@ struct Pair {
     bool hasBothPath = false;
 
     std::map<std::string, std::map<int,std::vector<Path> > > paths;//path[tokenInicial][0: BUY/ 1:SELL] = paths;
+
+    template<class Archive>
+    void serialize(Archive & ar, const unsigned int version)
+    {
+        ar & paths;
+        ar & processed;
+        ar & hasBothPath;
+    }
 
 
     //path[token0][excahnge] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
