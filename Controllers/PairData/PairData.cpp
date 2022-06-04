@@ -189,6 +189,22 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
 
     if(PairData::getPair[tokenF].size() <= 1) return paths;//Not enought pairs to make a search.
 
+    if(tokenI == tokenF){
+
+        Path path;
+
+        std::vector<std::string>& result = path.swap_path;
+
+        result.push_back(tokenF);
+        std::string tokenF_c = tokenF;
+
+        path.swap_path_str = StringConverter::prepareAddres(tokenF_c);
+
+        paths.push_back(path);
+
+        return paths;
+    }
+
     std::queue<std::string> tokens_to_check;//Store the tokens that we checked to avoid wasting time.
 
     std::unordered_map<std::string, std::string> trail; //K: Current V:Past

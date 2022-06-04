@@ -117,12 +117,14 @@ void Transactions::process_PendingTransactions(){
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
 
     for (auto &path: buy_path) {
-        std::cout << "First path to buy: " << buy_path[0].swap_path_str << std::endl;
+        std::cout << "Path to buy: " << path.swap_path_str << std::endl;
     }
 
-    if(sell_path.size() >0){
-        std::cout << "First path to sell: " << sell_path[0].swap_path_str << std::endl;
+    for (auto &path: sell_path) {
+        std::cout << "Path to sell: " << path.swap_path_str << std::endl;
     }
 
-    std::cout << std::endl;
+
+
+    std::cout << std::endl << std::endl;
 }
