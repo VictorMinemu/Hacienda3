@@ -38,6 +38,8 @@ void PairServer::Fetch()
         return;
     }
 
+
+
     for (auto& map : Seed.FactoryToContractMap)
     {
         const std::string& factoryAddr = map.first;
@@ -120,5 +122,24 @@ void PairServer::Fetch()
     }
 
     Initialized = true;
+
+    std::cout << "Trying to load paths from file" << std::endl;
+
+    std::ifstream pairFileia;
+
+    pairFileia.open ("pairPaths.bin");
+
+    if(pairFileia && pairFileia.peek() != std::ifstream::traits_type::eof()){
+        std::cout << "We have paths saved in file, loading them." << std::endl;
+
+        boost::archive::text_iarchive ia(pairFileia);
+
+        static std::unordered_map<std::string, Pair> pairList_temp;
+
+        //ia >> pairList_temp;
+
+    }
+
+
     PairData::generatePaths();
 }

@@ -75,7 +75,7 @@ void Transactions::process_PendingTransactions(){
 
     //swapTokensForExactTokens has the tokens inverted.
     if(method_signature == "8803dbee"){
-        std::swap(token0, token1);//Change token0 for token1 and vice versa.
+        std::swap(ammount_token0_victim, ammount_token1_victim);//Change ammount0 for ammount1 and vice versa.
     }
 
 
@@ -90,6 +90,7 @@ void Transactions::process_PendingTransactions(){
     Pair& pair_data = *pair;
 
     mpf_class reserves_to_use = pair_data.reserve_token1;
+
     if(token1 != pair_data.token1){
         reserves_to_use = pair_data.reserve_token0;
 
@@ -114,12 +115,13 @@ void Transactions::process_PendingTransactions(){
     std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
-    if(buy_path.size() >0){
+
+    for (auto &path: buy_path) {
         std::cout << "First path to buy: " << buy_path[0].swap_path_str << std::endl;
     }
 
     if(sell_path.size() >0){
-        std::cout << "First path to buy: " << sell_path[0].swap_path_str << std::endl;
+        std::cout << "First path to sell: " << sell_path[0].swap_path_str << std::endl;
     }
 
     std::cout << std::endl;

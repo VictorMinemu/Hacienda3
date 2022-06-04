@@ -6,7 +6,8 @@
 #include <string>
 #include "../../Structs/Pair.h"
 #include "../../Structs/Path.h"
-#include <boost/algorithm/string.hpp>
+
+
 
 
 #include "../../Include/rapidjson/rapidjson.h"
@@ -68,7 +69,7 @@ public:
     static bool QueueOnGoing;
 
     static void generatePaths();
-    static std::vector<Path> findPaths(std::string tokenI, std::string tokenF, std::string factory_addr = "", std::string router_addr = "", std::string exclude_token = "");
+    static std::vector<Path> findPaths(const std::string& tokenI, const std::string& tokenF, const std::string& factory_addr = "", const std::string& exclude_token = "");
 
 protected:
 

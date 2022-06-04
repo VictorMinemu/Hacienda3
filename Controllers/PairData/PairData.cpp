@@ -63,7 +63,10 @@ void PairData::updatePairOnMaps(Pair& pair_info){
 }
 
 void PairData::helper_add_to_map(Pair &pair_info){
+
+
     PairData::pairList.emplace(pair_info.pair_addr, pair_info);
+
     //Check if we already have the token in our array.
 
 
@@ -164,18 +167,8 @@ void PairData::generatePaths() {
                     pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
                     pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
 
-                    //Simulación.
+                    pairObj.processed = true;
 
-                    std::cout << "Paths: "<<std::endl;
-                    std::vector<Path>& buy_path = pairObj.paths[pairObj.token0][0];
-                    std::vector<Path>& sell_path = pairObj.paths[pairObj.token0][1];
-                    if(buy_path.size() >0){
-                        std::cout << "First path to buy: " << buy_path[0].swap_path_str  << " size: " << buy_path.size() << std::endl;
-                    }
-
-                    if(sell_path.size() >0){
-                        std::cout << "First path to sell: " << sell_path[0].swap_path_str << " size: " << sell_path.size() << std::endl;
-                    }
 
                 }
 
@@ -186,116 +179,101 @@ void PairData::generatePaths() {
 
 }
 
-std::vector<Path> PairData::findPaths(std::string tokenI, std::string tokenF, std::string factory_addr, std::string router_addr, std::string exclude_token){
+
+
+
+std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::string& tokenF, const std::string& factory_addr, const std::string& exclude_token){
     std::vector<Path> paths;
 
     if(PairData::getPair[tokenF].size() <= 1) return paths;//Not enought pairs to make a search.
 
     std::queue<std::string> tokens_to_check;//Store the tokens that we checked to avoid wasting time.
 
-    for ( auto &[token_addr_principal, pairFromToken_principal]: PairData::getPair[tokenF]) {
-        Path path;
+    std::unordered_map<std::string, std::string> trail; //K: Current V:Past
 
+    std::set<std::string> visited_tokens; //Store the tokens that we already checked.
 
-        if(!(factory_addr != "") && !pairFromToken_principal.contains(factory_addr)) {
+    //Here its starts the search algorithm.
+    tokens_to_check.push(tokenF);
+    int hoops = 0;
 
-            continue;
+    while(!tokens_to_check.empty()){
+        hoops++;
+        if (hoops > max_hoops){
+            std::queue<std::string> empty_queue;
+            std::swap(tokens_to_check, empty_queue);
+            break;
         }
-
-        if((exclude_token != "" && token_addr_principal == exclude_token)) continue;
-
-        if(tokenI == token_addr_principal){
-            std::vector<std::string>& result = path.swap_path;
-            result.insert(result.cbegin(), token_addr_principal);
-            path.swap_path_str = StringConverter::prepareAddres(tokenF);
-
-            result.insert(result.cbegin(), tokenI);
-            path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
-            path.hoops = result.size() == 1;
-
-            paths.push_back(path);
-            continue;
-            //Return.
-        }
+        //Speed up search. Having to much hoops makes it very difficult to make profit.
+        std::string tokenToCheck = tokens_to_check.front();
+        tokens_to_check.pop();
+        if(exclude_token != "" && tokenToCheck == exclude_token) continue;
 
 
+        for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
+            if (!visited_tokens.contains(token_addr)) {
+                // hoops++;
+                visited_tokens.emplace(token_addr);
 
-        tokens_to_check.push(token_addr_principal);
-        std::unordered_map<std::string, std::string> trail; //K: Current V:Past
-        int hoops = 0;
-        std::set<std::string> visited_tokens; //Store the tokens that we already checked.
-        while(!tokens_to_check.empty()){
-            hoops++;
-            if (hoops > max_hoops){
-                std::queue<std::string> empty_queue;
-                std::swap(tokens_to_check, empty_queue);
-                break;
-            }
-            //Speed up search. Having to much hoops makes it very difficult to make profit.
-            std::string tokenToCheck = tokens_to_check.front();
-            tokens_to_check.pop();
+                if(exclude_token != "" && token_addr == exclude_token) continue;
+
+                if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
+                    continue; //This token is not from the selected Exchange.
+                }
+
+                trail.emplace(token_addr, tokenToCheck);
 
 
-            for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
-                if (!visited_tokens.contains(token_addr)) {
-                   // hoops++;
-                    visited_tokens.emplace(token_addr);
+                if(token_addr == tokenI){
+                    //std::cout << "Found Path" << std::endl;
+                    Path path;
+                    std::queue<std::string> empty_queue;
+                    std::swap(tokens_to_check, empty_queue);
 
+                    std::vector<std::string>& result = path.swap_path;
 
-                   if(!(factory_addr != "") && !pairFromToken.contains(factory_addr)) {
-                       continue;
-                   }
-                   if(exclude_token != "" && token_addr_principal == token_addr) continue;
+                    result.push_back(token_addr);
 
-                    trail.emplace(token_addr, tokenToCheck);
-                    if(token_addr == tokenI){
-                        std::cout << "Found Path" << std::endl;
-                        std::queue<std::string> empty_queue;
-                        std::swap(tokens_to_check, empty_queue);
+                    std::string tokenI_c = tokenI;
+                    std::string tokenF_c = tokenF;
 
-                        std::vector<std::string>& result = path.swap_path;
-                        //result.insert(result.cbegin(), token_addr);
-                        result.push_back(token_addr);
-                        path.swap_path_str = StringConverter::prepareAddres(tokenI);
-                        std::string previous = trail[token_addr];
-                        while(previous != tokenF && !previous.empty()){
-                            path.swap_path_str = path.swap_path_str + StringConverter::prepareAddres(previous);
-                            result.push_back(previous);
-                            ///result.insert(result.cbegin(), previous);
-                            previous = trail[previous];
-                        }
-                        // result.insert(result.cbegin(), tokenF);
-                        path.swap_path_str =  StringConverter::prepareAddres(tokenI) + path.swap_path_str;
-                        path.hoops = result.size() -1;
-                        paths.push_back(path);
-                        break; // Así evitamos que otros pairs tambien encuentren este token.
+                    path.swap_path_str = StringConverter::prepareAddres(tokenI_c);
 
-
-
-                        //Return.
-                    }else{
-                        tokens_to_check.push(token_addr);
-
+                    std::string previous = trail[token_addr]; //Check the trail from the token that we'r checking.
+                    while(previous != tokenF && !previous.empty()){
+                        path.swap_path_str = path.swap_path_str + StringConverter::prepareAddres(previous);
+                        result.push_back(previous);
+                        ///result.insert(result.cbegin(), previous);
+                        previous = trail[previous];
                     }
+                    // result.insert(result.cbegin(), tokenF);
+                    path.swap_path_str =  path.swap_path_str + StringConverter::prepareAddres(tokenF_c);
+                    path.hoops = result.size() -1;
+                    paths.push_back(path);
+                    break; // Así evitamos que otros pairs tambien encuentren este token.
 
-
-
-                }else{
 
                 }
-            }
+                //Problem solved: this line shoud be here becaus eif the path is found it will create an endless loop if its avove.
+                tokens_to_check.push(token_addr);
 
 
+            }//End check if visited.
+
+        }//End for loop
+
+    }//End while
+
+    /*
+     * Process the data and return.
+     */
 
 
-          }
-
-
-    }
 
     return paths;
 
 }
+
 
 
 void PairData::processWSQueue() {

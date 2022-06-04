@@ -31,9 +31,11 @@ struct Pair {
 
     //PATHS
     bool processed = false;
+    bool hasBothPath = false;
+
     std::map<std::string, std::map<int,std::vector<Path> > > paths;//path[tokenInicial][0: BUY/ 1:SELL] = paths;
 
-    std::vector<Pair*> related_pairs;
+
     //path[token0][excahnge] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
     //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
 
