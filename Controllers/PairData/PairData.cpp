@@ -134,51 +134,87 @@ void addNewPair(std::string pair_addr){
 void PairData::generatePaths() {
 
 
-        //Obtenemos los router
-        for (const auto &[factory, unused]: PairServer::Seed.FactoryToContractMap) {
-            std::cout << "Starting to generate paths for: " << factory << std::endl;
-
-            for (auto &[pairAddr, pairObj]: pairList) {
-
-                if(pairObj.processed) continue;
-                if (!boost::iequals(pairObj.factory_address, factory)) continue;
-                for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
+        PairData::generatePaths_helper(pairList);
 
 
+}
 
-                    //Calculo path para atacar a los buy.
-                    //token-base -> token1 -> token0 -> token-base *Atacamos a un buy.
-                    //path[token0][token1] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
+void PairData::generatePaths_MT() {
 
-                    if(!pairObj.paths.contains(pairObj.token0)){
-                        std::map<int, std::vector<Path>> attack_buy_paths;
-                        attack_buy_paths.emplace(0, std::vector<Path>()); //0: BUY PATHS
-                        attack_buy_paths.emplace(1, std::vector<Path>()); //1: SELL PATHS
-                        pairObj.paths.emplace(pairObj.token0, attack_buy_paths);
-                        pairObj.paths.emplace(pairObj.token1, attack_buy_paths);
-                    }
+    int cores = std::thread::hardware_concurrency()/2; //Use half of the phisical cpu cores.
+    std::cout << "Starting to generate paths using " << cores << " CPU Threads." << std::endl;
+
+    std::vector<std::thread> threads;
+
+    for(const auto& mapSlice_pairs : ArrayHelper::split(pairList, cores)) {
+
+        std::cout << "  Starting thread " << threads.size() << std::endl;
+        std::thread th(PairData::generatePaths_helper, (const std::unordered_map<std::basic_string<char>, Pair> &) mapSlice_pairs);
+        std::cout << "  Started thread " << threads.size() << " with id " << th.get_id() << std::endl;
+
+    }
+
+    std::cout << "---------------------------------------" << std::endl;
+    for (std::thread & th : threads)
+    {
+        // If thread Object is Joinable then Join that thread.
+        if (th.joinable())
+            th.join();
+        std::cout << "  Thread: " << th.get_id() << " finished processing paths." << std::endl;
+
+    }
 
 
-                    //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
-                    pairObj.paths[pairObj.token0][0] = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
-                    pairObj.paths[pairObj.token0][1] = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+}
 
 
-                    //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
-                    //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
-                    pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
-                    pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
-
-                    pairObj.processed = true;
 
 
+void PairData::generatePaths_helper(std::unordered_map<std::string, Pair> pairs) {
+    for (const auto &[factory, unused]: PairServer::Seed.FactoryToContractMap) {
+        std::cout << "Starting to generate paths for: " << factory << std::endl;
+
+        for (auto &[pairAddr, pairObj_local]:  pairs) {
+
+            Pair& pairObj = pairList[pairAddr];
+            if(pairObj.processed) continue;
+            if (!boost::iequals(pairObj.factory_address, factory)) continue;
+            for (const auto &[baseToken_addr, balance] : Wallet::base_tokens) {
+
+
+
+                //Calculo path para atacar a los buy.
+                //token-base -> token1 -> token0 -> token-base *Atacamos a un buy.
+                //path[token0][token1] -> base_token ->(...)-> token1 -> token0 -> (... != token1) -> base_token
+
+                if(!pairObj.paths.contains(pairObj.token0)){
+                    std::map<int, std::vector<Path>> attack_buy_paths;
+                    attack_buy_paths.emplace(0, std::vector<Path>()); //0: BUY PATHS
+                    attack_buy_paths.emplace(1, std::vector<Path>()); //1: SELL PATHS
+                    pairObj.paths.emplace(pairObj.token0, attack_buy_paths);
+                    pairObj.paths.emplace(pairObj.token1, attack_buy_paths);
                 }
 
+
+                //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
+                pairObj.paths[pairObj.token0][0] = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                pairObj.paths[pairObj.token0][1] = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+
+                //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
+                //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
+                pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
+                pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                pairObj.processed = true;
+
+
             }
-            std::cout << "Finished generating paths for: " << factory << std::endl;
+
         }
-
-
+        std::cout << "Finished generating paths for: " << factory << std::endl;
+    }
 }
 
 

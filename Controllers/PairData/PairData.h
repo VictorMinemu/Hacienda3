@@ -4,6 +4,7 @@
 
 #pragma once
 #include <string>
+#include <thread>
 #include "../../Structs/Pair.h"
 #include "../../Structs/Path.h"
 
@@ -29,6 +30,7 @@
 #include <set>
 
 #include "../../Utils/SafeQueue/SafeQueue.h"
+#include "../../Utils/ArrayHelper.h"
 
 #include "../PairServer/PairServer.h"
 #include "../Wallet/Wallet.h"
@@ -69,6 +71,8 @@ public:
     static bool QueueOnGoing;
 
     static void generatePaths();
+    static void generatePaths_MT();
+    static void generatePaths_helper(std::unordered_map<std::string, Pair> pairs);
     static std::vector<Path> findPaths(const std::string& tokenI, const std::string& tokenF, const std::string& factory_addr = "", const std::string& exclude_token = "");
 
 protected:
