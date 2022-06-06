@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../../Utils/SafeQueue/SafeQueue.h"
-
+#include "../WebSocket/wsHandler.h"
 #include "../../Structs/Transaction.h"
 #include "../../Include/rapidjson/rapidjson.h"
 #include "../../Include/rapidjson/document.h"

@@ -50,6 +50,14 @@ void Transactions::process_PendingTransactions(){
     Transaction tx;
 
     if(!Transactions::pending_transactions.next(tx)) return;
+
+    if(tx.from == "0x673c3a65fb93ebb12180160c0192d4a45426b16c"){
+        std::cout << "From propio detectado: " << tx.from  << " |"<< std::endl;
+        return;
+    }
+
+    if(Config::addrBlacklist.contains(tx.from)) return;
+
     auto start = std::chrono::high_resolution_clock::now();
     //Start processig the transaction.
     //! /!\ Time is critical.
@@ -101,18 +109,77 @@ void Transactions::process_PendingTransactions(){
 
     mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
+    if(PI < 1.004) return;
+
+    std::string gasParams;
+
+
+    if ( !(tx.type == "0x2") ){
+        gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
+    }
+
+    if(tx.type == "0x2"){
+        if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
+            gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
+        }
+
+        if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
+            gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
+        }
+    }
+
+
+    if ( !(tx.gas != "" && tx.gas.empty()) ){
+        gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
+    }
+
+    mpz_class ammount_t(100000000);
+
+    std::string hexAmmount0 = ammount_t.get_str();
+    hexAmmount0 = PolyHex::ToHex(hexAmmount0);
+    hexAmmount0 = std::string(64-hexAmmount0.length(), '0') + hexAmmount0;
+
+    std::string hexAmmount1 = std::string(64, '0');
+    std::string walletAddr_withzeros = "000000000000000000000000673c3a65fB93ebB12180160c0192d4a45426B16c";
+
+    std::string deadline = to_string(std::time(nullptr) + 300); //current timestamp + 30 seconds
+    std::string deadlineHex = PolyHex::ToHex(deadline);
+
+    std::string deadLineWithZerosHex = std::string(64 - deadlineHex.length(), '0') + deadlineHex;
+
+    token0 = "000000000000000000000000" + StringConverter::remove0x(token0);
+    token1 = "000000000000000000000000" + StringConverter::remove0x(token1);
+
+    std::string request = "0x8803dbee"+hexAmmount0+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
+
+
+    //"        \"nonce\": \"0x"+ PolyHex::ToHex(to_string(nonce)) + "\",\n"
+    std::string buy = "\t\"method\":\"eth_sendTransaction\",\n"
+                      "\t\"params\":[\n"
+                      "        {\n"
+                      "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+                                                          "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+                      +gasParams+
+                                                                                    "        \"type\": \""+ tx.type + "\",\n"
+
+                                                                                                                                                                       "\"data\": \""+request+"\"\n"
+                                                                                                                                                                                              "        } \n"
+                                                                                                                                                                                              // "    \"latest\"\n"
+                                                                                                                                                                                              "    ]";
+
+    wsHandler::sendMessage(buy);
+
+
     auto stop = std::chrono::high_resolution_clock::now();
     auto duration = duration_cast<std::chrono::microseconds>(stop - start);
 
-    if(PI > 2){
-        std::cout << "PI grande: " << token0 << " res: " << reserves_to_use << " Ammount: " << ammount_token0_victim << std::endl;
-    }
     //Decode input to individual 64 bits strips.
 
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
     //Check if signature is from one of our Exchanges.
 
     std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << "From: " << tx.from << std::endl;
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
 

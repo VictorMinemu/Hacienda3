@@ -3,6 +3,7 @@
 //
 
 #include "wsHandler.h"
+#include "../Config/Config.h"
 
 
 using websocketpp::lib::placeholders::_1;
@@ -21,10 +22,10 @@ wsHandler::wsHandler() {
 
     //WebSocket ws = WebSocket("ws://" + Config::server.ip + ":" + Config::server.port);
     websocketpp::lib::error_code ec;
-    WebSocket ws = WebSocket("ws://185.31.210.132:8546");
+    WebSocket ws = WebSocket("ws://"+Config::server.ip + ":" + Config::server.port);
 
     this->wsLocal = &ws;
-    this->connection_hdl = ws.c.get_connection("ws://185.31.210.132:8546", ec)->get_handle();
+    this->connection_hdl = ws.c.get_connection("ws://"+Config::server.ip + ":" + Config::server.port, ec)->get_handle();
 
     if (ec) {
         ws.c.get_alog().write(websocketpp::log::alevel::app,
@@ -69,7 +70,8 @@ bool wsHandler::sendMessage(std::string data, void (*funct)(Value&)) {
 
     int id_copy = wsHandler::id_count; // To avoid getting the id changed over the course of sending the message.
     wsHandler::id_count++; //Increment the id so we can recive multiple messages.
-    std::string msg = "{\"id\": "+ std::to_string(id_copy) +", "+ data +"}";
+
+    std::string msg = "{\"id\": "+ std::to_string(id_copy) +", \t\"jsonrpc\":\"2.0\",\n"+ data +"}";
 
 
     wsLocal->c.send(connection_hdl,msg,websocketpp::frame::opcode::text);
