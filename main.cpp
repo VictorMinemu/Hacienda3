@@ -16,6 +16,7 @@
 
 #include "./Controllers/Wallet/Wallet.h"
 
+#include "./Controllers/Gas/Gas.h"
 
 #include "./global.h"
 using namespace std;
@@ -57,6 +58,9 @@ int main() {
     // DataSeed and load from .NET PairServer
     PairServer::DoDataSeed();
     PairServer::Fetch();
+
+    // Launch Gas Thread
+    std::thread gasUpdateThread(Gas::LaunchTask);
 
     //TODO: check if pair data lenth is different from last time paths were generated, if is diferent calculate paths.
 

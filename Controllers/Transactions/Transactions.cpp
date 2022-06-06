@@ -56,10 +56,12 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+
     if(Config::addrBlacklist.contains(tx.from)) return;
 
     auto start = std::chrono::high_resolution_clock::now();
     //Start processig the transaction.
+
     //! /!\ Time is critical.
     tx.input = StringConverter::remove0x(tx.input);
     std::string method_signature = tx.input.substr(0,8);
@@ -113,12 +115,15 @@ void Transactions::process_PendingTransactions(){
 
     std::string gasParams;
 
+    bool isType0x2 = tx.type == "0x2";
 
-    if ( !(tx.type == "0x2") ){
+    if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
+
+        if (Gas::CheckGas(tx.gasPrice, tx)) return;
     }
 
-    if(tx.type == "0x2"){
+    if(isType0x2){
         if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
         }
@@ -126,6 +131,8 @@ void Transactions::process_PendingTransactions(){
         if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
         }
+
+        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;
     }
 
 
