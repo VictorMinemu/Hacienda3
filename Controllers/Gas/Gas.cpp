@@ -12,11 +12,13 @@ int Gas::GasAttempts;
 bool Gas::CheckGas(std::string& gasPriceRaw, Transaction& transaction) {
 
     mpz_class gasPrice = mpz_class(PolyHex::ToDecimal(gasPriceRaw));
-    mpz_class gasLimit = mpz_class(PolyHex::ToDecimal(transaction.gas));
+
+    std::string gas_copy = transaction.gas;
+    mpz_class gasLimit = mpz_class(PolyHex::ToDecimal(gas_copy));
     if (gasPrice <= 0 || gasLimit <= 0)
         return false;
 
-    mpz_class weiUnit(1000000000);
+    mpz_class weiUnit("1000000000");
 
     // Check gasPrice or gasLimit is not too low
     if ((gasPrice < (mpz_class(Config::server.minGasPriceGwei) * weiUnit)) || gasLimit < Config::server.gasLimitMinimum) {
@@ -42,7 +44,7 @@ bool Gas::CheckGas(std::string& gasPriceRaw, Transaction& transaction) {
     }
 
     // Check gasLimit is not too high
-    if (gasLimit > mpz_class(to_string(Config::server.gasLimitMaximum) )) {
+    if (gasLimit > mpz_class(Config::server.gasLimitMaximum )) {
         std::cout << "transaction_gas.gasLimit was above maximum of: " <<  Config::server.gasLimitMaximum
                   << std::endl << "His limit: " << gasLimit;
 

@@ -154,7 +154,7 @@ void PairServer::Fetch()
     }
 
 
-    PairData::generatePaths();
+    PairData::generatePaths_MT();
 
     std::cout << "Saving new paths to local file...." << std::endl;
     std::ofstream pairFileOut;

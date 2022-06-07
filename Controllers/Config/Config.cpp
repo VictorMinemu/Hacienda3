@@ -85,7 +85,7 @@ void Config::StartupBlacklist() {
 
 bool Config::SaveToBlacklist(addr address) {
 
-    std::ofstream stream("../json_data/blacklist.txt", std::ios_base::app);
+    std::ofstream stream("../data/blacklist.txt", std::ios_base::app);
     if (!stream.is_open()) {
         throw std::runtime_error("blacklist.txt is missing (IN)");
         std::cout << std::endl << "Where is blacklist.txt (IN) ?" << std::endl;
