@@ -70,8 +70,7 @@ void PairData::helper_add_to_map(Pair &pair_info){
     //Check if we already have the token in our array.
 
 
-    std::unordered_map<std::string, Pair*> temp_map_exchange;
-    temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
+
     if(PairData::getPair.contains(pair_info.token0)){
         //This is redundant as it shoud always be true because is a new pair.
         /* Disabled for speed
@@ -80,11 +79,22 @@ void PairData::helper_add_to_map(Pair &pair_info){
         }
          */
 
-        PairData::getPair[pair_info.token0].emplace(pair_info.token1, temp_map_exchange);
+        if(PairData::getPair[pair_info.token0].contains(pair_info.token1)){
+            PairData::getPair[pair_info.token0][pair_info.token1].emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
+        }else{
+            std::unordered_map<std::string, Pair*> temp_map_exchange;
+            temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
+
+            PairData::getPair[pair_info.token0].emplace(pair_info.token1, temp_map_exchange);
+        }
+
     }else{
         //Here we add a new token to our array.
 
         //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
+
+        std::unordered_map<std::string, Pair*> temp_map_exchange;
+        temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
         std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > temp_map;
         temp_map.emplace(pair_info.token1, temp_map_exchange);
         PairData::getPair.emplace(pair_info.token0, temp_map);
@@ -101,11 +111,22 @@ void PairData::helper_add_to_map(Pair &pair_info){
 
         }
          */
-        PairData::getPair[pair_info.token1].emplace(pair_info.token0, temp_map_exchange);
+
+        if(PairData::getPair[pair_info.token1].contains(pair_info.token0)){
+            PairData::getPair[pair_info.token1][pair_info.token0].emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
+        }else{
+            std::unordered_map<std::string, Pair*> temp_map_exchange;
+            temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
+            PairData::getPair[pair_info.token1].emplace(pair_info.token0, temp_map_exchange);
+        }
+
+
     }else{
         //Here we add a new token to our array.
 
         //Create the new 2n dimention map that is going to hold the token1. Because is empty we emplace direcly the token1
+        std::unordered_map<std::string, Pair*> temp_map_exchange;
+        temp_map_exchange.emplace(pair_info.exchange_router, &PairData::pairList[pair_info.pair_addr]);
         std::unordered_map<std::string, std::unordered_map<std::string, Pair*> > temp_map;
         temp_map.emplace(pair_info.token0, temp_map_exchange);
         PairData::getPair.emplace(pair_info.token1, temp_map);
@@ -151,7 +172,9 @@ void PairData::generatePaths_MT() {
         std::cout << "  Starting thread " << threads.size() << std::endl;
         std::thread th(PairData::generatePaths_helper_mt, mapSlice_pairs);
 
-        std::cout << "  Started thread " << threads.size() << " with id " << th.get_id() << std::endl;
+        threads.push_back(move(th));
+
+        std::cout << "  Started thread " << threads.size() << std::endl;
 
     }
 

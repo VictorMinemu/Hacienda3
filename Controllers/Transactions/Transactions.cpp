@@ -52,7 +52,7 @@ void Transactions::process_PendingTransactions(){
     if(!Transactions::pending_transactions.next(tx)) return;
 
     if(tx.from == "0x673c3a65fb93ebb12180160c0192d4a45426b16c"){
-        std::cout << "From propio detectado: " << tx.from  << " |"<< std::endl;
+        std::cout << "From propio detectado: " << tx.from  << " | Hash: " << tx.hash << std::endl;
         return;
     }
 
@@ -111,7 +111,10 @@ void Transactions::process_PendingTransactions(){
 
     mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
-    if(PI < 1.004) return;
+    if(PI < 1.004){
+      std::cout << "Not enought PI: paths: Buy count: " << pair_data.paths[token0][0].size()<< "|" <<pair_data.paths[token1][0].size() << " Sell count: " << pair_data.paths[token0][1].size() << "|" << pair_data.paths[token1][1].size() << std::endl;
+        return;
+    }
 
     std::string gasParams;
 
@@ -120,7 +123,7 @@ void Transactions::process_PendingTransactions(){
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
 
-        if (Gas::CheckGas(tx.gasPrice, tx)) return;
+        if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
     }
 
     if(isType0x2){
@@ -132,7 +135,7 @@ void Transactions::process_PendingTransactions(){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
         }
 
-        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;
+        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
     }
 
 
@@ -185,7 +188,7 @@ void Transactions::process_PendingTransactions(){
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
     //Check if signature is from one of our Exchanges.
 
-    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI << " GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI <<" Pair addr: "<< pair_data.pair_addr <<" GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
     std::cout << "From: " << tx.from << std::endl;
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
