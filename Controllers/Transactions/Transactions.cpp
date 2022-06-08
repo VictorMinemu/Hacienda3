@@ -56,6 +56,8 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+    if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return;
+
 
     if(Config::addrBlacklist.contains(tx.from)) return;
 
@@ -107,12 +109,17 @@ void Transactions::process_PendingTransactions(){
 
     Pair& pair_data = *pair;
 
+    Pair ordered_pair_data = pair_data;
+
     std::string router = pair_data.exchange_router;
 
     mpf_class reserves_to_use = pair_data.reserve_token1;
 
     if(token1 != pair_data.token1){
         reserves_to_use = pair_data.reserve_token0;
+
+        swap(ordered_pair_data.decimals_token1, ordered_pair_data.decimals_token0);
+        swap(ordered_pair_data.reserve_token0, ordered_pair_data.reserve_token1);
 
     }
 
@@ -126,7 +133,7 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
-    mpf_class price(pair_data.reserve_token1/pair_data.reserve_token0);
+    mpf_class price(ordered_pair_data.reserve_token1/ordered_pair_data.reserve_token0);
 
     price = price - (price*0.02); //Add 2% slippage
 
@@ -167,13 +174,14 @@ void Transactions::process_PendingTransactions(){
         buygasParams += "        \"gas\": \"" + tx.gas + "\",\n";
     }
 
-    mpf_class input_ammout(0.001);
+    mpf_class input_ammout(0.1);
     mpz_class pow_decimals;
-    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, pair_data.decimals_token0);
+    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, ordered_pair_data.decimals_token0);
     input_ammout = input_ammout*pow_decimals;
     mpz_class ammount_t(input_ammout);
 
-    mpz_class ammount_t1(ammount_t * price) ;
+    mpf_class output_t1 = ammount_t*price;
+    mpz_class ammount_t1(output_t1);
 
     std::string hexAmmount0 = ammount_t.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
@@ -258,17 +266,19 @@ void Transactions::process_PendingTransactions(){
     //Check if the signature is one of the stored ones "swap signature, other bot detcted signatures"
     //Check if signature is from one of our Exchanges.
 
-    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI <<" Pair addr: "<< pair_data.pair_addr <<" GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
+    std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI <<" Pair addr: "<< ordered_pair_data.pair_addr <<" GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
     std::cout << "From: " << tx.from << std::endl;
-    std::cout << "Buying " << ammount_t1 << " t1 with " << ammount_t << " t0" <<std::endl;
+    std::cout << "Pow10 decimals t0: " << pow_decimals << std::endl;
+    std::cout << "Buying " << ammount_t1 << " t1 with " << ammount_t << " t0"  << " Price (t1/t0): "<< price  << "  Reserves: t0: " << ordered_pair_data.reserve_token0 << " t1: " << ordered_pair_data.reserve_token1 << "  Decimals t1: " << ordered_pair_data.decimals_token1<< std::endl;
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
+    std::cout << "Num of paths: " << pair_data.paths.size() << std::endl;
 
-    for (auto &path: buy_path) {
+    for (Path &path: buy_path) {
         std::cout << "Path to buy: " << path.swap_path_str << std::endl;
     }
 
-    for (auto &path: sell_path) {
+    for (Path &path: sell_path) {
         std::cout << "Path to sell: " << path.swap_path_str << std::endl;
     }
 

@@ -477,7 +477,7 @@ void PairData::processWSQueue() {
     Document reservesDoc;
     reservesDoc.Parse(jsonResponse.c_str());
 
-    if(reservesDoc.HasParseError() || reservesDoc["result"].GetType() != 4) return;
+    if(reservesDoc.HasParseError() || reservesDoc["result"].GetType() != 5) return;
 
     std::string abiResponse = reservesDoc["result"].GetString();
     StringConverter::remove0x(abiResponse);
@@ -491,11 +491,11 @@ void PairData::processWSQueue() {
 
 
     //PairData::updatePairOnMaps(pair_data); // not needed, its a reference already
-    std::cout << "Updated reserves for pair_addr: " << pair_addr << std::endl;
+    //std::cout << "Updated reserves for pair_addr: " << pair_addr << std::endl;
 
     //std::cout << "We have to update pair addr: " << pair_addr << " data: " << jsonResponse << std::endl << "Payload: " << json_payload << std::endl;
     // std::cout << "Pair data saved on our map t0->t1 reserve token0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << " t1->t0: " << PairData::getPair[pair_data.token0][pair_data.token1]->reserve_token0 << std::endl;
-    std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
+   // std::cout << "Pending transactions on queue" << std::to_string(PairData::update_queue.pending_count()) << std::endl;
 
 
 
