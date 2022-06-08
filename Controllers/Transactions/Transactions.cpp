@@ -59,6 +59,8 @@ void Transactions::process_PendingTransactions(){
 
     if(Config::addrBlacklist.contains(tx.from)) return;
 
+
+
     auto start = std::chrono::high_resolution_clock::now();
     //Start processig the transaction.
 
@@ -83,6 +85,12 @@ void Transactions::process_PendingTransactions(){
     std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
     std::string token1 = "0x"+splited_data.back().substr(24, 40);
 
+    std::string token1_with0x = token1;
+
+
+    //TEMP filter only tokens in our wallet.
+    if(!Wallet::base_tokens.contains(token0)) return;
+
     //swapTokensForExactTokens has the tokens inverted.
     if(method_signature == "8803dbee"){
         std::swap(ammount_token0_victim, ammount_token1_victim);//Change ammount0 for ammount1 and vice versa.
@@ -93,11 +101,13 @@ void Transactions::process_PendingTransactions(){
     Pair* pair = PairData::getPair[token0][token1][tx.to];
 
     if(pair == nullptr){
-        std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+        //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
         return;
     }
 
     Pair& pair_data = *pair;
+
+    std::string router = pair_data.exchange_router;
 
     mpf_class reserves_to_use = pair_data.reserve_token1;
 
@@ -116,12 +126,21 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+    mpf_class price(pair_data.reserve_token1/pair_data.reserve_token0);
+
+    price = price - (price*0.02); //Add 2% slippage
+
     std::string gasParams;
+    Transaction tx_copy = tx;
+    std::string buygasParams;
+    std::string temp;
 
     bool isType0x2 = tx.type == "0x2";
 
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
+        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))+100).get_str();
+        buygasParams += "        \"gasPrice\": \"0x" + PolyHex::ToHex(temp)  + "\",\n";
 
         if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
     }
@@ -129,10 +148,14 @@ void Transactions::process_PendingTransactions(){
     if(isType0x2){
         if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))+100).get_str();
+            buygasParams += "        \"maxPriorityFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
         if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))+100).get_str();
+            buygasParams += "        \"maxFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
         if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
@@ -141,18 +164,29 @@ void Transactions::process_PendingTransactions(){
 
     if ( !(tx.gas != "" && tx.gas.empty()) ){
         gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
+        buygasParams += "        \"gas\": \"" + tx.gas + "\",\n";
     }
 
-    mpz_class ammount_t(100000000);
+    mpf_class input_ammout(0.001);
+    mpz_class pow_decimals;
+    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, pair_data.decimals_token0);
+    input_ammout = input_ammout*pow_decimals;
+    mpz_class ammount_t(input_ammout);
+
+    mpz_class ammount_t1(ammount_t * price) ;
 
     std::string hexAmmount0 = ammount_t.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
     hexAmmount0 = std::string(64-hexAmmount0.length(), '0') + hexAmmount0;
 
-    std::string hexAmmount1 = std::string(64, '0');
+    std::string hexAmmount1 = ammount_t1.get_str();
+    hexAmmount1 = PolyHex::ToHex(hexAmmount1);
+    hexAmmount1 = std::string(64-hexAmmount1.length(), '0') + hexAmmount1;
+
+    std::string hexAmmountZERO = std::string(64, '0');
     std::string walletAddr_withzeros = "000000000000000000000000673c3a65fB93ebB12180160c0192d4a45426B16c";
 
-    std::string deadline = to_string(std::time(nullptr) + 300); //current timestamp + 30 seconds
+    std::string deadline = to_string(std::time(nullptr) + 30000); //current timestamp + 30 seconds
     std::string deadlineHex = PolyHex::ToHex(deadline);
 
     std::string deadLineWithZerosHex = std::string(64 - deadlineHex.length(), '0') + deadlineHex;
@@ -160,24 +194,60 @@ void Transactions::process_PendingTransactions(){
     token0 = "000000000000000000000000" + StringConverter::remove0x(token0);
     token1 = "000000000000000000000000" + StringConverter::remove0x(token1);
 
-    std::string request = "0x8803dbee"+hexAmmount0+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
+    //38ed1739
 
+
+
+    std::string request = "0x095ea7b3000000000000000000000000"+StringConverter::remove0x(router)+"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 
     //"        \"nonce\": \"0x"+ PolyHex::ToHex(to_string(nonce)) + "\",\n"
-    std::string buy = "\t\"method\":\"eth_sendTransaction\",\n"
+    std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                       "\t\"params\":[\n"
                       "        {\n"
                       "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                                                          "        \"to\": \""+ pair_data.exchange_router + "\",\n"
-                      +gasParams+
+                                                          "        \"to\": \""+ token1_with0x + "\",\n"
+                      +buygasParams+
                                                                                     "        \"type\": \""+ tx.type + "\",\n"
 
                                                                                                                                                                        "\"data\": \""+request+"\"\n"
                                                                                                                                                                                               "        } \n"
                                                                                                                                                                                               // "    \"latest\"\n"
                                                                                                                                                                                               "    ]";
+    wsHandler::sendMessage(ws_data); //Send approve
 
-    wsHandler::sendMessage(buy);
+    //BUY
+    request = "0x8803dbee"+hexAmmount1+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
+
+    ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+                          "\t\"params\":[\n"
+                          "        {\n"
+                          "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+                          "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+                          +buygasParams+
+                          "        \"type\": \""+ tx.type + "\",\n"
+
+                                                            "\"data\": \""+request+"\"\n"
+                                                                                   "        } \n"
+                                                                                   // "    \"latest\"\n"
+                                                                                   "    ]";
+    wsHandler::sendMessage(ws_data);
+
+    //SELL
+    request = "0x38ed1739"+hexAmmount1+hexAmmountZERO+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token1+token0;
+
+    ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+              "\t\"params\":[\n"
+              "        {\n"
+              "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+              "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+              +gasParams+
+              "        \"type\": \""+ tx.type + "\",\n"
+
+                                                "\"data\": \""+request+"\"\n"
+                                                                       "        } \n"
+                                                                       // "    \"latest\"\n"
+                                                                       "    ]";
+    wsHandler::sendMessage(ws_data);
 
 
     auto stop = std::chrono::high_resolution_clock::now();
@@ -190,6 +260,7 @@ void Transactions::process_PendingTransactions(){
 
     std::cout << "Queue: "<< std::to_string(Transactions::pending_transactions.pending_count())  << " " << ammount_token0_victim << "/"<< " Time to process: "<< duration.count() << " New transaction: " << tx.hash << " PI: " << PI <<" Pair addr: "<< pair_data.pair_addr <<" GasLimit: " << tx.gas  << " ammount_token0: " << ammount_token0_victim << " ammount_token1: " <<ammount_token1_victim<< std::endl ;
     std::cout << "From: " << tx.from << std::endl;
+    std::cout << "Buying " << ammount_t1 << " t1 with " << ammount_t << " t0" <<std::endl;
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
 

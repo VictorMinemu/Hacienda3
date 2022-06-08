@@ -125,7 +125,7 @@ void Gas::LaunchTask() {
                       << "MATIC price: " << Config::matic.CoinPrice << std::endl << "Promedium USD cost: " << gasInfo.UsdCostPromedium << std::endl;
                       */
 
-            std::cout << std::endl << "Successfully Updated Gas Price" << std::endl;
+           // std::cout << std::endl << "Successfully Updated Gas Price" << std::endl;
         }
         else {
 

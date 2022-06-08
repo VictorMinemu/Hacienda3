@@ -7,6 +7,7 @@
 #include "../../Utils/SafeQueue/SafeQueue.h"
 #include "../WebSocket/wsHandler.h"
 #include "../Gas/Gas.h"
+#include "../Wallet/Wallet.h"
 #include "../../Include/rapidjson/rapidjson.h"
 #include "../../Include/rapidjson/document.h"
 #include "../../Utils/StringConverter/StringConverter.h"

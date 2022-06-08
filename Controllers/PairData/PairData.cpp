@@ -282,6 +282,8 @@ void PairData::generatePaths_helper(std::unordered_map<std::string, Pair> pairs)
                 pairObj.processed = true;
 
 
+
+
             }
 
         }
@@ -320,22 +322,32 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
 
     //Here its starts the search algorithm.
     tokens_to_check.push(tokenF);
-    int hoops = 0;
+    std::string previousToken_temp; //Used to calculate hoops.
 
     while(!tokens_to_check.empty()){
-        hoops++;
-        if (hoops > max_hoops){
-            std::queue<std::string> empty_queue;
-            std::swap(tokens_to_check, empty_queue);
-            break;
-        }
+
         //Speed up search. Having to much hoops makes it very difficult to make profit.
         std::string tokenToCheck = tokens_to_check.front();
         tokens_to_check.pop();
         if(exclude_token != "" && tokenToCheck == exclude_token) continue;
 
+        //Check how many hoops we have to avoid wasting time on paths too large.
+        if(trail.contains(tokenToCheck)){
+            std::string previous = trail[tokenToCheck]; //Check the trail from the token that we'r checking.
+            int hoops = 1; //We start a t 1 because we already have the hoop from TokenF to tokenx.
+            while(previous != tokenF && !previous.empty()){
+                hoops++;
+                previous = trail[previous];
+            }
+
+            if(hoops > max_hoops){
+                return paths;
+            }
+        }
+
 
         for (const auto &[token_addr, pairFromToken]: PairData::getPair[tokenToCheck]) {
+
             if (!visited_tokens.contains(token_addr)) {
                 // hoops++;
                 visited_tokens.emplace(token_addr);
@@ -375,7 +387,12 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
                     path.swap_path_str =  path.swap_path_str + StringConverter::prepareAddres(tokenF_c);
                     path.hoops = result.size() -1;
                     paths.push_back(path);
-                    continue; // Así evitamos que otros pairs tambien encuentren este token.
+                    if(path.hoops > max_hoops){
+                        return paths; // if we allready have more than the paths we desire then we return the paths found + 1 with one extra hoop.
+                    }else{
+                        continue;
+                    }
+                     // Así evitamos que otros pairs tambien encuentren este token.
 
 
                 }
