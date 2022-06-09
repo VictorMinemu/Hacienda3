@@ -48,6 +48,7 @@ void Transactions::handleWS_PendingTransactions(Value& data){
 
 void Transactions::process_PendingTransactions(){
     Transaction tx;
+    float tx_fee = 0.003;
 
     if(!Transactions::pending_transactions.next(tx)) return;
 
@@ -135,6 +136,11 @@ void Transactions::process_PendingTransactions(){
 
     mpf_class price(ordered_pair_data.reserve_token1/ordered_pair_data.reserve_token0);
 
+    mpf_class victim_slippage(((ammount_token1_victim/ammount_token0_victim)/price));
+
+    //return (pair.reserve0*maxSlipagge / ((BigDecimal(1)-maxSlipagge) * (BigDecimal(1)- this->fee)));
+    mpf_class max_entry(ordered_pair_data.reserve_token0*victim_slippage);
+
     price = price - (price*0.02); //Add 2% slippage
 
     std::string gasParams;
@@ -178,7 +184,11 @@ void Transactions::process_PendingTransactions(){
     mpz_class pow_decimals;
     mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, ordered_pair_data.decimals_token0);
     input_ammout = input_ammout*pow_decimals;
-    mpz_class ammount_t(input_ammout);
+    mpz_class ammount_t(input_ammout);//Ammout of token 0 .
+
+    if( ammount_t > max_entry){
+        ammount_t = max_entry*0.9;
+    }
 
     mpf_class output_t1 = ammount_t*price;
     mpz_class ammount_t1(output_t1);
@@ -202,11 +212,14 @@ void Transactions::process_PendingTransactions(){
     token0 = "000000000000000000000000" + StringConverter::remove0x(token0);
     token1 = "000000000000000000000000" + StringConverter::remove0x(token1);
 
+
+    std::string contract_addr = "0xc5a94ff468f13abd292532fdc149609a9d29b26f";
+    std::string contract_addr_coppy = contract_addr;
     //38ed1739
 
+    /*
 
-
-    std::string request = "0x095ea7b3000000000000000000000000"+StringConverter::remove0x(router)+"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
+    std::string request = "0x095ea7b3000000000000000000000000"+StringConverter::remove0x(contract_addr_coppy)+"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 
     //"        \"nonce\": \"0x"+ PolyHex::ToHex(to_string(nonce)) + "\",\n"
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
@@ -220,17 +233,37 @@ void Transactions::process_PendingTransactions(){
                                                                                                                                                                        "\"data\": \""+request+"\"\n"
                                                                                                                                                                                               "        } \n"
                                                                                                                                                                                               // "    \"latest\"\n"
-                                                                                                                                                                                              "    ]";
+                                                                                                                                                                                          "    ]";
     wsHandler::sendMessage(ws_data); //Send approve
+ */
+
+
+
+    //SELL
+    std::string request = "0x34c3567900000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002"+token1+token0;
+
+    std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+                          "\t\"params\":[\n"
+                          "        {\n"
+                          "        \"from\": \"0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332\",\n"
+                          "        \"to\": \""+ contract_addr + "\",\n"
+                          +gasParams+
+                          "        \"type\": \""+ tx.type + "\",\n"
+
+                                                            "\"data\": \""+request+"\"\n"
+                                                                                   "        } \n"
+                                                                                   // "    \"latest\"\n"
+                                                                                   "    ]";
+    wsHandler::sendMessage(ws_data);
 
     //BUY
-    request = "0x8803dbee"+hexAmmount1+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
+    request = "0x8998e815"+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
 
     ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
                           "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                          "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+                          "        \"to\": \""+ contract_addr + "\",\n"
                           +buygasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
 
@@ -240,22 +273,7 @@ void Transactions::process_PendingTransactions(){
                                                                                    "    ]";
     wsHandler::sendMessage(ws_data);
 
-    //SELL
-    request = "0x38ed1739"+hexAmmount1+hexAmmountZERO+"00000000000000000000000000000000000000000000000000000000000000a0"+walletAddr_withzeros+deadLineWithZerosHex+"0000000000000000000000000000000000000000000000000000000000000002"+token1+token0;
 
-    ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
-              "\t\"params\":[\n"
-              "        {\n"
-              "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-              "        \"to\": \""+ pair_data.exchange_router + "\",\n"
-              +gasParams+
-              "        \"type\": \""+ tx.type + "\",\n"
-
-                                                "\"data\": \""+request+"\"\n"
-                                                                       "        } \n"
-                                                                       // "    \"latest\"\n"
-                                                                       "    ]";
-    wsHandler::sendMessage(ws_data);
 
 
     auto stop = std::chrono::high_resolution_clock::now();
