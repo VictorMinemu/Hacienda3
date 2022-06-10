@@ -76,12 +76,122 @@ void Transactions::process_PendingTransactions(){
 
 
 
-    tx.input = tx.input.substr(8,(tx.input.length()-8));
+    tx.input = tx.input.substr(8,(tx.input.length()-8));//Remove the function signature.
     std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
 
-    if(splited_data.size() > 8 ) return; //TEMPORAL
 
-    mpz_class ammount_token0_victim(PolyHex::ToDecimal(splited_data[0]));
+    //Check if we have the first token.
+
+    mpz_class ammout_tInitial(PolyHex::ToDecimal(splited_data[0]));
+
+    //If the token initial is not oe of ourr wallet then we see if we can directly buy it with one of the tokens we have.
+    std::string starting_token = "0x"+splited_data[6].substr(24, 40);
+
+    bool buy_tokenInitial = false;
+    int decimals_tI = 0;
+    if(!Wallet::base_tokens.contains(starting_token)){
+
+        std::string token;
+        mpz_class temp_ammout_tI;
+        mpf_class lowest_price(0); //We want the pair that give us the most t1.
+        for (const auto &[wallet_token_addr, balance] : Wallet::base_tokens) {
+
+            Pair* pair = PairData::getPair[starting_token][wallet_token_addr][tx.to];
+
+            if(pair == nullptr){
+                //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+                continue;
+            }
+
+            Pair& pair_data = *pair;
+
+            mpz_class reserves_t0 = pair_data.reserve_token0;
+            mpz_class reserves_t1 = pair_data.reserve_token1;
+
+            if(reserves_t0 <= 0 || reserves_t1 <= 0) continue;
+            int decimals_t = pair_data.decimals_token0;
+            if(pair_data.token0 != starting_token){
+                swap(reserves_t0, reserves_t1);
+                decimals_t = pair_data.decimals_token1;
+            }
+
+            mpf_class price(reserves_t0/reserves_t1);
+
+            if(price < lowest_price){
+                lowest_price = price;
+                token = wallet_token_addr;
+                temp_ammout_tI = ammout_tInitial*price;
+                //temp_ammout_tI = temp_ammout_tI - (temp_ammout_tI * tx_fee); //Dissable so the effet on victims slippage is minimum.
+                decimals_tI = decimals_t;
+            }
+
+        }
+
+        if(token.empty()) return; //We don't have a token that can directly buy the starting token of the swap.
+
+        ammout_tInitial = temp_ammout_tI;
+
+        auto token0Pos = splited_data.begin() + 6;
+
+        //Add the additional swap to the transaction.
+
+        splited_data.insert(token0Pos, "000000000000000000000000" + StringConverter::remove0x(token));
+        buy_tokenInitial = true;
+
+    }
+
+
+    bool multi_hoop = false;
+    mpf_class price_tf_ti(1);
+    mpz_class ammount_token0_victim;
+    if(splited_data.size() == 8){
+        ammount_token0_victim = mpz_class(PolyHex::ToDecimal(splited_data[0]));
+    }else{
+        multi_hoop = true;
+        //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
+        mpz_class starting_ammout(PolyHex::ToDecimal(splited_data[0]));
+        for(int i = 7; i < (splited_data.size()-1); i++){ //We don't want to calc the last ammount.
+            std::string token0 = "0x"+splited_data[i-1].substr(24, 40);
+            std::string token1 = "0x"+splited_data[i].substr(24, 40);
+
+
+            Pair* pair = PairData::getPair[token0][token1][tx.to];
+
+            if(pair == nullptr){
+                //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+                return;
+            }
+
+            Pair& pair_data = *pair;
+
+
+            mpf_class reserves_t0 = pair_data.reserve_token0;
+            mpf_class reserves_t1 = pair_data.reserve_token1;
+            int decimals_t = pair_data.decimals_token0;
+            if(token1 != pair_data.token1){
+                reserves_t0 = pair_data.reserve_token1;
+                reserves_t1 = pair_data.reserve_token0;
+                decimals_t = pair_data.decimals_token1;
+            }
+
+            mpf_class price_t(reserves_t1/reserves_t0);
+
+            starting_ammout = starting_ammout * price_t;
+            starting_ammout = starting_ammout - (starting_ammout * tx_fee);
+
+            price_tf_ti = price_tf_ti * price_t;
+
+            if(decimals_tI == 0){
+                decimals_tI = decimals_t;
+            }
+
+        }
+
+        ammount_token0_victim = starting_ammout;
+
+    }
+
+
     mpz_class ammount_token1_victim(PolyHex::ToDecimal(splited_data[1]));
 
     //Temporal from this point.
@@ -90,9 +200,8 @@ void Transactions::process_PendingTransactions(){
 
     std::string token1_with0x = token1;
 
+    bool needs_buy_t0 = false;
 
-    //TEMP filter only tokens in our wallet.
-    if(!Wallet::base_tokens.contains(token0)) return;
 
     //swapTokensForExactTokens has the tokens inverted.
     if(method_signature == "8803dbee"){
@@ -109,6 +218,9 @@ void Transactions::process_PendingTransactions(){
     }
 
     Pair& pair_data = *pair;
+
+
+    if(pair_data.exchange_router != "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff") return; //TODO: implement other dex on smart contract.
 
     Pair ordered_pair_data = pair_data;
 
@@ -129,17 +241,28 @@ void Transactions::process_PendingTransactions(){
 
     mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
-    if(PI < 1.004){
+    if(PI < 1+( buy_tokenInitial ? (tx_fee*4):(tx_fee*2) ) ) {
       std::cout << "Not enought PI: paths: Buy count: " << pair_data.paths[token0][0].size()<< "|" <<pair_data.paths[token1][0].size() << " Sell count: " << pair_data.paths[token0][1].size() << "|" << pair_data.paths[token1][1].size() << std::endl;
-        return;
+      if(multi_hoop) std::cout << "Tx Multi-Hoop" << std::endl;
+
+      return;
     }
 
     mpf_class price(ordered_pair_data.reserve_token1/ordered_pair_data.reserve_token0);
-
-    mpf_class victim_slippage(((ammount_token1_victim/ammount_token0_victim)/price));
+    if(price <= 0) {
+        std::cout << "Price is 0 or bellow." << std::endl;
+        return;
+    }
+    mpf_class victim_slippage(ammount_token1_victim/ammount_token0_victim);
+    victim_slippage = victim_slippage/price;
+    if(victim_slippage <= 0){
+        std::cout << "Not enough slippage" << std::endl;
+        return;
+    }  //Price of victim is bellow so it will not execute.
 
     //return (pair.reserve0*maxSlipagge / ((BigDecimal(1)-maxSlipagge) * (BigDecimal(1)- this->fee)));
-    mpf_class max_entry(ordered_pair_data.reserve_token0*victim_slippage);
+    mpf_class max_entry(ordered_pair_data.reserve_token1*victim_slippage);
+    max_entry = max_entry/price_tf_ti;//Convert the ammout of token final to token inical of our wallet.
 
     price = price - (price*0.02); //Add 2% slippage
 
@@ -182,8 +305,13 @@ void Transactions::process_PendingTransactions(){
 
     mpf_class input_ammout(0.1);
     mpz_class pow_decimals;
-    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, ordered_pair_data.decimals_token0);
+    if(decimals_tI == 0){//In case we have token0 in our wallet then the first loop it will not execute and we have to assign the number of decimals.
+        decimals_tI = ordered_pair_data.decimals_token0;
+    }
+
+    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);//Decimals of the inital token.
     input_ammout = input_ammout*pow_decimals;
+
     mpz_class ammount_t(input_ammout);//Ammout of token 0 .
 
     if( ammount_t > max_entry){
@@ -236,11 +364,37 @@ void Transactions::process_PendingTransactions(){
                                                                                                                                                                                           "    ]";
     wsHandler::sendMessage(ws_data); //Send approve
  */
+    std::string array_size_abi;
+    std::string attack_path_buy;
+    std::string attack_path_sell;
+
+    if(multi_hoop){
+        std::string size = to_string(splited_data.size() - 6);
+        array_size_abi = PolyHex::ToHex(size);
+        std::vector<std::string> path_temp_buy(splited_data.begin()+6,splited_data.end());
+        std::vector<std::string> path_temp_sell = path_temp_buy;
+        std::reverse(path_temp_sell.begin(),path_temp_sell.end());
+
+        for(int i = 0; i < path_temp_buy.size(); i++){
+            attack_path_buy = attack_path_buy + path_temp_buy[i];
+        }
+
+        for(int i = 0; i < path_temp_sell.size(); i++){
+            attack_path_sell = attack_path_sell + path_temp_sell[i];
+        }
 
 
+    }else{
+        array_size_abi = "0000000000000000000000000000000000000000000000000000000000000002";
+        attack_path_buy = token0+token1;
+        attack_path_sell = token1+token0;
+    }
+
+
+    array_size_abi = std::string(64-array_size_abi.length(), '0') + array_size_abi;
 
     //SELL
-    std::string request = "0x34c3567900000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002"+token1+token0;
+    std::string request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
@@ -254,10 +408,10 @@ void Transactions::process_PendingTransactions(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-    wsHandler::sendMessage(ws_data);
+   wsHandler::sendMessage(ws_data);
 
     //BUY
-    request = "0x8998e815"+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000002"+token0+token1;
+    request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
 
     ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
@@ -271,7 +425,7 @@ void Transactions::process_PendingTransactions(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-    wsHandler::sendMessage(ws_data);
+   wsHandler::sendMessage(ws_data);
 
 
 
@@ -288,6 +442,8 @@ void Transactions::process_PendingTransactions(){
     std::cout << "From: " << tx.from << std::endl;
     std::cout << "Pow10 decimals t0: " << pow_decimals << std::endl;
     std::cout << "Buying " << ammount_t1 << " t1 with " << ammount_t << " t0"  << " Price (t1/t0): "<< price  << "  Reserves: t0: " << ordered_pair_data.reserve_token0 << " t1: " << ordered_pair_data.reserve_token1 << "  Decimals t1: " << ordered_pair_data.decimals_token1<< std::endl;
+    std::cout << "Max Slippage" << victim_slippage << " Max ammout: " << max_entry << std::endl;
+
     std::vector<Path>& buy_path = pair_data.paths[token0][0];
     std::vector<Path>& sell_path = pair_data.paths[token0][1];
     std::cout << "Num of paths: " << pair_data.paths.size() << std::endl;
