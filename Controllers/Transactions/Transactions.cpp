@@ -121,11 +121,7 @@ void Transactions::process_PendingTransactions(){
 
     PI = PI -1;
 
-    if (PI <= 0.01){
-        std::cout << "Not enough PI: " << PI << " pair addr: " << pair_data.pair_addr << " token0 " << token0 << " token1: " << token1 << std::endl;
-        return;
 
-    }
 
     std::vector<Path> buy_paths =  pair_data.paths[token0][0];
 
@@ -187,7 +183,10 @@ void Transactions::process_PendingTransactions(){
         std::string deadLineWithZerosHex = std::string(64 - deadlineHex.length(), '0') + deadlineHex;
 
         int hoops = swap_path.length()/64;
-        if(PI < (hoops*0.003)) return;
+        if(PI < (hoops*0.0031)){
+            std::cout << "Not enough PI: " << PI << " pair addr: " << pair_data.pair_addr << " token0 " << token0 << " token1: " << token1 << std::endl;
+            return;
+        }
 
         std::string hopsHex = to_string(hoops);
         hopsHex = PolyHex::ToHex(hopsHex);
