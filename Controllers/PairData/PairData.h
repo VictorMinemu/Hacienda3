@@ -21,6 +21,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <iterator>
 
 #include "../../Utils/StringConverter/StringConverter.h"
 #include "../../Utils/PolyHex.h"

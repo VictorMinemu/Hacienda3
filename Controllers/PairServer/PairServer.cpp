@@ -16,8 +16,7 @@ void PairServer::DoDataSeed()
 
     // Quickswap
     auto qs = "0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32";
-    Seed.FactoryToContractMap.emplace(qs,
-                                      std::unordered_map<std::string, std::string>());
+    Seed.FactoryToContractMap.emplace(qs, std::unordered_map<std::string, std::string>());
         Seed.FactoryToContractMap[qs].emplace("0xb8b3f33938f6b62e28df6a4d7060fb88e90db68f", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff");
 
     // Sushiswap

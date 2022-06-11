@@ -53,10 +53,10 @@ int main() {
     Config::StartupBlacklist();
 
     //LOAD THIS FROM CONFIG IN PRODUCTION:
-    Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(1));
-    Wallet::base_tokens.emplace("0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", mpz_class(1));
-    Wallet::base_tokens.emplace("0x2791bca1f2de4661ed88a30c99a7a9449aa84174", mpz_class(1));
-    Wallet::base_tokens.emplace("0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", mpz_class(1));
+    Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(6));
+    Wallet::base_tokens.emplace("0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", mpz_class(18));
+    Wallet::base_tokens.emplace("0x2791bca1f2de4661ed88a30c99a7a9449aa84174", mpz_class(6));
+    Wallet::base_tokens.emplace("0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", mpz_class(18));
 
 
     // DataSeed and load from .NET PairServer

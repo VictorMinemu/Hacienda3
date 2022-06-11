@@ -221,18 +221,26 @@ void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unorder
                 }
 
 
-                //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
-                pairObj.paths[pairObj.token0][0] = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
-                pairObj.paths[pairObj.token0][1] = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+                std::vector<Path> buy_paths;
+                std::vector<Path> sell_paths;
+                buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                sell_paths = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+                //Move the data to the stored paths.
+                pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+                pairObj.paths[pairObj.token0][1].insert(pairObj.paths[pairObj.token0][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
 
                 //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
                 //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
-                pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
-                pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                buy_paths = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
+                sell_paths = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                pairObj.paths[pairObj.token1][0].insert(pairObj.paths[pairObj.token1][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+                pairObj.paths[pairObj.token1][1].insert(pairObj.paths[pairObj.token1][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
                 pairObj.processed = true;
-
 
             }
 
@@ -270,14 +278,26 @@ void PairData::generatePaths_helper(std::unordered_map<std::string, Pair> pairs)
 
 
                 //attack_buy_paths.emplace(0, PairData::findPath()) //0: BUY
-                pairObj.paths[pairObj.token0][0] = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
-                pairObj.paths[pairObj.token0][1] = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+
+                std::vector<Path> buy_paths;
+                std::vector<Path> sell_paths;
+                buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                sell_paths = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+                //Move the data to the stored paths.
+                pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+                pairObj.paths[pairObj.token0][1].insert(pairObj.paths[pairObj.token0][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
 
                 //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
                 //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
-                pairObj.paths[pairObj.token1][0] = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
-                pairObj.paths[pairObj.token1][1] = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                buy_paths = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
+                sell_paths = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                pairObj.paths[pairObj.token1][0].insert(pairObj.paths[pairObj.token1][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+                pairObj.paths[pairObj.token1][1].insert(pairObj.paths[pairObj.token1][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
                 pairObj.processed = true;
 
