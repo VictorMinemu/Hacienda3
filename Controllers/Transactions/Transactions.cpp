@@ -194,12 +194,12 @@ void Transactions::process_PendingTransactions(){
 
 
         //Calc ammout TEMP
-        mpf_class input_ammout(2);
+        const mpz_class input_ammout(10);
         mpz_class pow_decimals;
 
         int decimals_ti = Wallet::base_tokens["0x"+swap_path.substr(0, 64).substr(24, 40)].get_si();
         mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_ti);//Decimals of the inital token.
-        mpz_class tokenInicial_ammout(input_ammout*pow_decimals);
+        const mpz_class tokenInicial_ammout(input_ammout*pow_decimals);
 
 
         std::string hexAmmount0 = tokenInicial_ammout.get_str();
@@ -207,7 +207,7 @@ void Transactions::process_PendingTransactions(){
         hexAmmount0 = std::string(64-hexAmmount0.length(), '0') + hexAmmount0;
 
         //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
-        std::string request_back = "0x38ed17390"+hexAmmount0+hexAmmount0 +"0000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
+        const std::string request_back = "0x38ed1739"+hexAmmount0+hexAmmount0 +"00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
 
         std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                               "\t\"params\":[\n"
