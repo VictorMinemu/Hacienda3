@@ -222,6 +222,8 @@ void Transactions::process_PendingTransactions(){
                                                                                             // "    \"latest\"\n"
                                                                                             "    ]";
         wsHandler::sendMessage(ws_data);
+
+        std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
     }
 
     //END.

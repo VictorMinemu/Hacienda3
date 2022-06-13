@@ -20,6 +20,7 @@ struct Server {
     std::string ip;
     std::string port;
     std::string webPort;
+    std::string explorerIP;
     std::string explorerPort;
 
     bool secure;

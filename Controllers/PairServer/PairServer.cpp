@@ -43,7 +43,7 @@ void PairServer::Fetch()
     {
         const std::string& factoryAddr = map.first;
 
-        Http clientForCount = Http("http://" + Config::server.ip + ":" + Config::server.explorerPort + "/v1/explorer/count/" + factoryAddr
+        Http clientForCount = Http("http://" + Config::server.explorerIP + ":" + Config::server.explorerPort + "/v1/explorer/count/" + factoryAddr
                 , HttpMethod::Get);
 
         std::string jsonResponseForCount = clientForCount.WebRequest();
