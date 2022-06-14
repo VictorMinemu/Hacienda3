@@ -19,6 +19,7 @@ struct Server {
     std::string config_name;
     addr backrun_addr;
     addr h3_addr;
+    std::string server_id;
     double token_ammout_debug;
     std::string ip;
     std::string port;

@@ -53,7 +53,7 @@ contract H3 {
     }
 
 
-    function back(uint ammout_t0, address router_addr, address[] memory path) public {
+    function back(uint ammout_t0,uint server, address router_addr, address[] memory path) public {
 
         address token0 = path[0];
         IUniswapV2Router02 router = IUniswapV2Router02(router_addr);

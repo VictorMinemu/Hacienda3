@@ -216,14 +216,18 @@ void Transactions::process_PendingTransactions(){
         hexAmmount0 = PolyHex::ToHex(hexAmmount0);
         hexAmmount0 = std::string(64-hexAmmount0.length(), '0') + hexAmmount0;
 
+        std::string router = pair_data.exchange_router;
+        router = StringConverter::remove0x(router);
+
         //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
-        const std::string request_back = "0x38ed1739"+hexAmmount0+hexAmmount0 +"00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
+        //const std::string request_back = "0x38ed1739"+hexAmmount0+hexAmmount0 +"00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
+        const std::string request_back = "0x7daa0ee8"+hexAmmount0 + Config::server.server_id + "000000000000000000000000"+ router +"0000000000000000000000000000000000000000000000000000000000000080"+hopsHex+swap_path;
 
         std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                               "\t\"params\":[\n"
                               "        {\n"
-                              "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                              "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+                              "        \"from\": \""+Config::server.backrun_addr+"\",\n"
+                              "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                               +gasParams+
                               "        \"type\": \""+ tx.type + "\",\n"
 
