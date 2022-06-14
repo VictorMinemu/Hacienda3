@@ -68,7 +68,9 @@ void Config::StartupConfig()
 }
 void Config::StartupBlacklist() {
 
-    std::ifstream stream("../data/blacklist.txt");
+    std::fstream stream;
+    stream.open("../data/blacklist.txt", std::ios::in);
+
     if (!stream.is_open()) {
         throw std::runtime_error("blacklist.txt is missing (IN)");
         std::cout << std::endl << "Where is blacklist.txt (IN) ?" << std::endl;
@@ -80,6 +82,7 @@ void Config::StartupBlacklist() {
         if (tempLine.empty() || std::all_of(tempLine.begin(),tempLine.end(),isspace))
             continue;
 
+        remove_if(tempLine.begin(), tempLine.end(), isspace);
         Config::addrBlacklist.emplace(tempLine);
     }
 

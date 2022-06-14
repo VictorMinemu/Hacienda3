@@ -176,7 +176,7 @@ void Transactions::process_PendingTransactions(){
 
         if(!pairFromToken.contains(pair_data.exchange_router)) continue;
 
-        Pair& pairSubToken =  *pairFromToken[pair_data.factory_address];
+        Pair& pairSubToken =  *pairFromToken[pair_data.exchange_router];
 
         mpz_class reserveT1_subToken = pairSubToken.reserve_token1;
 
