@@ -69,7 +69,7 @@ void PairServer::Fetch()
 
         while (pairsCount - 1 > pairsCountDone) {
 
-            Http clientForPairs = Http("http://" + Config::server.ip + ":" + Config::server.explorerPort + "/v1/explorer/get/" + factoryAddr
+            Http clientForPairs = Http("http://" + Config::server.explorerIP + ":" + Config::server.explorerPort + "/v1/explorer/get/" + factoryAddr
                  + "/" + std::to_string(pairsCountDone) + "/" + std::to_string(greeple), HttpMethod::Get);
 
             std::string jsonResponseForPairs = clientForPairs.WebRequest();
