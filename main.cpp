@@ -98,6 +98,8 @@ int main() {
     std::thread process_pending_transactionsTH2(Transactions::start_thread);
     std::thread process_pending_transactionsTH3(Transactions::start_thread);
     std::thread process_pending_transactionsTH4(Transactions::start_thread);
+    std::thread process_pending_transactionsTH5(Transactions::start_thread);
+    std::thread process_pending_transactionsTH6(Transactions::start_thread);
 
     std::cout << "------------Subscribing to LOGS: ------------" << std::endl;
     wsHandler::subscribe("logs", &PairData::handleWS_UpdateData, "{}");

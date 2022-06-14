@@ -3,6 +3,7 @@
 //
 
 #include "Config.h"
+#include <stdio.h>
 
 Server Config::server;
 Matic Config::matic;
@@ -31,6 +32,9 @@ void Config::StartupConfig()
 
     Server preparedServer;
     preparedServer.config_name = document["config_name"].GetString();
+    preparedServer.backrun_addr = document["backrun_addr"].GetString();
+    preparedServer.h3_addr = document["h3_addr"].GetString();
+    preparedServer.token_ammout_debug = document["token_ammout_debug"].GetDouble();
     preparedServer.ip = document["ip"].GetString();
     preparedServer.port = document["port"].GetString();
     preparedServer.webPort = document["webPort"].GetString();
@@ -62,30 +66,25 @@ void Config::StartupConfig()
 
     std::cout << ">> config.json is loaded. Running on: " << Config::server.chain << " <<" << std::endl << std::endl;
 }
-
 void Config::StartupBlacklist() {
 
-    std::string fileName = "../data/blacklist.txt";
-
-    char* tempLine = nullptr;
-    size_t len = 0;
-
-    FILE* input_file = fopen(fileName.c_str(), "r");
-    if (input_file == nullptr)
+    std::ifstream stream("../data/blacklist.txt");
+    if (!stream.is_open()) {
         throw std::runtime_error("blacklist.txt is missing (IN)");
+        std::cout << std::endl << "Where is blacklist.txt (IN) ?" << std::endl;
+    }
 
+    std::string tempLine;
 
-    while ((getline(&tempLine, &len, input_file)) != -1) {
-        if (tempLine && !tempLine[0])
+    while (std::getline(stream, tempLine)) {
+        if (tempLine.empty() || std::all_of(tempLine.begin(),tempLine.end(),isspace))
             continue;
 
         Config::addrBlacklist.emplace(tempLine);
     }
 
-    // Cerrar
-    fclose(input_file);
-    free(tempLine);
 
+    stream.close();
 }
 
 bool Config::SaveToBlacklist(addr address) {
@@ -115,6 +114,6 @@ void Config::PedroFromBlacklist(addr address) {
         return;
     }
 
-     std::cout << std::endl << "(!) Pedro ha castigado al From: " << address << std::endl;
-     Config::SaveToBlacklist(address);
+    std::cout << std::endl << "(!) Pedro ha castigado al From: " << address << std::endl;
+    Config::SaveToBlacklist(address);
 }

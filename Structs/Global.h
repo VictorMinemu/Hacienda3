@@ -17,6 +17,9 @@ typedef std::string addr;
 struct Server {
 
     std::string config_name;
+    addr backrun_addr;
+    addr h3_addr;
+    double token_ammout_debug;
     std::string ip;
     std::string port;
     std::string webPort;
