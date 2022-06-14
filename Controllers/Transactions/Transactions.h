@@ -39,6 +39,7 @@ public:
 
 
     void process_PendingTransactions_old();
+    static void process_PendingTransactions_NEW();
 };
 
 

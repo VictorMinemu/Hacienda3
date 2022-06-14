@@ -8,6 +8,7 @@
 
 
 SafeQueue<Transaction> Transactions::pending_transactions;
+time_point last_tx_time = system_clock::now();
 
 //TRANS DATA:
 //{"jsonrpc":"2.0","method":"eth_subscription","params":{"subscription":"0xb66bf587c9f5fa593756a606ce2fd063","result":{"blockHash":null,"blockNumber":null,"from":"0xbd42e4aca6c3f08ac8860c8884c35d6d3cc8344d","gas":"0x103b4","gasPrice":null,"maxFeePerGas":"0x6fc23ae4e","maxPriorityFeePerGas":"0x6fc23ac00","hash":"0xcf9bc0e5312af1907e2e52e6b1d8ba50018eaf33f2ae9082053fb57cbff176ed","input":"0xc21aa00e000000000000000000000000d50d167dd35d256e19e2fb76d6b9bf9f4c571a3e00000000000000000000000000000000000000000000000000000000000cebb3","nonce":"0x6ed","to":"0x226004a7c4cce2f8649efb936b32782a6b9665af","transactionIndex":null,"value":"0x0","type":"0x2","accessList":[],"chainId":"0x89","v":"0x0","r":"0x78ac4ec8a7d54e92d9081d0bdb34bdda83506624d9e1ce3a23cc345b65d54bf0","s":"0x345beca34a294ca8c40e0ed0e4cfb32fcd2ed0ef286c4e18c796f50ecc278081"}}}
@@ -53,8 +54,195 @@ bool comparePaths(Path path1, Path path2){
     return path1.hoops < path2.hoops;
 }
 
-
 void Transactions::process_PendingTransactions(){
+    Transaction tx;
+    float tx_fee = 0.003;
+
+    if(!Transactions::pending_transactions.next(tx)) return;
+
+    // Check last_tx_time availability
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+            >
+            (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
+        return;
+
+
+    if(tx.from == "0x673c3a65fb93ebb12180160c0192d4a45426b16c"){
+        std::cout << "From propio detectado: " << tx.from  << " | Hash: " << tx.hash << std::endl;
+        return;
+    }
+
+    //if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
+
+
+    if(Config::addrBlacklist.contains(tx.from)) return;
+
+
+
+    //auto start = std::chrono::high_resolution_clock::now();
+    //Start processig the transaction.
+
+    //! /!\ Time is critical.
+    tx.input = StringConverter::remove0x(tx.input);
+    std::string method_signature = tx.input.substr(0,8);
+
+    if(method_signature != "8803dbee" && method_signature != "38ed1739") return;
+
+
+    tx.input = tx.input.substr(8,(tx.input.length()-8));//Remove the function signature.
+    std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
+
+
+    mpz_class ammout_tInitial(PolyHex::ToDecimal(splited_data[0]));
+    mpz_class ammout_tFinal(PolyHex::ToDecimal(splited_data[1]));
+
+    if(method_signature == "8803dbee"){
+        std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
+    }
+
+    std::string tokenInicial = "0x"+splited_data[6].substr(24, 40);
+
+
+    std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
+    std::string token1 = "0x"+splited_data[splited_data.size()-1].substr(24, 40);
+
+
+    if(tokenInicial == token1) return; //Avoid transactions that are backruning.
+
+    Pair* pair = PairData::getPair[token0][token1][tx.to];
+
+
+    if(pair == nullptr){
+        //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+        return;
+    }
+
+
+    Pair& pair_data = *pair;
+
+    mpz_class reservesT1 = pair_data.reserve_token1;
+
+    if(pair_data.token1 != token1){
+        reservesT1 = pair_data.reserve_token0;
+    }
+    if(reservesT1 <= 0) return;
+    mpf_class suma_reservas(ammout_tFinal+reservesT1);
+    mpf_class PI( suma_reservas/reservesT1 );
+
+    PI = PI -1;
+
+
+
+    std::vector<Path> buy_paths =  pair_data.paths[token0][0];
+
+    std::vector<Path> sell_paths =  pair_data.paths[token0][1];
+
+    if(buy_paths.size() > 0 && sell_paths.size() > 0){
+        std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
+        std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
+
+
+        std::string t0;
+        std::string t1;
+        mpz_class reserves_t1;
+
+
+        std::string swap_path = buy_paths[0].swap_path_str+sell_paths[0].swap_path_str;
+        if(swap_path.substr(0, 64) != swap_path.substr(swap_path.length()-64, 64)){
+            swap_path = swap_path+swap_path.substr(0, 64);
+        }
+
+
+        //Calc gas params.
+
+        std::string gasParams;
+        Transaction tx_copy = tx;
+        std::string buygasParams;
+        std::string temp;
+
+        bool isType0x2 = tx.type == "0x2";
+
+        if ( !isType0x2 ){
+            gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
+
+            if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
+        }
+
+        if(isType0x2){
+            if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
+                gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
+            }
+
+            if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
+                gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
+            }
+
+            if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
+        }
+
+
+        if ( !(tx.gas != "" && tx.gas.empty()) ){
+            gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
+        }
+
+        //END CALC GAS PARAMS
+
+        std::string deadline = to_string(std::time(nullptr) + 30); //current timestamp + 30 seconds
+        std::string deadlineHex = PolyHex::ToHex(deadline);
+
+        std::string deadLineWithZerosHex = std::string(64 - deadlineHex.length(), '0') + deadlineHex;
+
+        int hoops = swap_path.length()/64;
+        if(PI < (hoops*0.0031)){
+            std::cout << "Not enough PI: " << PI << " pair addr: " << pair_data.pair_addr << " token0 " << token0 << " token1: " << token1 << std::endl;
+            return;
+        }
+
+        std::string hopsHex = to_string(hoops);
+        hopsHex = PolyHex::ToHex(hopsHex);
+        hopsHex = std::string(64 - hopsHex.length(), '0') + hopsHex;
+
+
+        //Calc ammout TEMP
+        const mpz_class input_ammout(10);
+        mpz_class pow_decimals;
+
+        int decimals_ti = Wallet::base_tokens["0x"+swap_path.substr(0, 64).substr(24, 40)].get_si();
+        mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_ti);//Decimals of the inital token.
+        const mpz_class tokenInicial_ammout(input_ammout*pow_decimals);
+
+
+        std::string hexAmmount0 = tokenInicial_ammout.get_str();
+        hexAmmount0 = PolyHex::ToHex(hexAmmount0);
+        hexAmmount0 = std::string(64-hexAmmount0.length(), '0') + hexAmmount0;
+
+        //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
+        const std::string request_back = "0x38ed1739"+hexAmmount0+hexAmmount0 +"00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
+
+        std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+                              "\t\"params\":[\n"
+                              "        {\n"
+                              "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+                              "        \"to\": \""+ pair_data.exchange_router + "\",\n"
+                              +gasParams+
+                              "        \"type\": \""+ tx.type + "\",\n"
+
+                                                                "\"data\": \""+request_back+"\"\n"
+                                                                                            "        } \n"
+                                                                                            // "    \"latest\"\n"
+                                                                                            "    ]";
+        wsHandler::sendMessage(ws_data);
+
+        std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
+    }
+
+    //END.
+
+    last_tx_time = system_clock::now();
+
+}
+
+void Transactions::process_PendingTransactions_NEW(){
     Transaction tx;
     float tx_fee = 0.003;
 
@@ -65,8 +253,13 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
-    if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
+    //if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
 
+    // Check last_tx_time availability
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+            >
+            (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
+        return;
 
     if(Config::addrBlacklist.contains(tx.from)) return;
 
@@ -289,13 +482,10 @@ void Transactions::process_PendingTransactions(){
     std::cout << "Time: " << duration.count() << "mms" << std::endl;
 
 
-
-
+    last_tx_time = system_clock::now();
 
 
     //END.
-
-
 
 }
 

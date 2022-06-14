@@ -142,7 +142,7 @@ void Gas::LaunchTask() {
         }
 
 
-        std::this_thread::sleep_until(system_clock::now() + seconds(4));
+        std::this_thread::sleep_until(system_clock::now() + seconds(3));
     }
 
 }
