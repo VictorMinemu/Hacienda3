@@ -17,7 +17,7 @@ contract H3 {
     }
 
     modifier onlyOwner {
-        require(msg.sender == owner);
+        require(msg.sender == owner, "Pedro se está enfadando....");
         _;
     }
 
@@ -26,9 +26,15 @@ contract H3 {
         address token0 = path[0];
         IUniswapV2Router02 router = IUniswapV2Router02(QuickswapRouterAddr);
 
-        IUniswapV2ERC20(token0).approve(address(QuickswapRouterAddr), 29642774844752946028434172162224104410437116074403984394101141506025761187823);
+        try IUniswapV2ERC20(token0).approve(address(QuickswapRouterAddr), ammout_t0){
 
-        IUniswapV2ERC20(token0).transferFrom(msg.sender, address(this), ammout_t0);
+        }catch{
+
+        }
+
+        //IUniswapV2ERC20(token0).approve(address(QuickswapRouterAddr), 29642774844752946028434172162224104410437116074403984394101141506025761187823);
+
+        IUniswapV2ERC20(token0).transferFrom(owner, address(this), ammout_t0);
 
 
         router.swapExactTokensForTokens(ammout_t0, 0, path, address(this), block.timestamp);

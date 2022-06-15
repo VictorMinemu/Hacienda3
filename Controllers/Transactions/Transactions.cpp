@@ -54,7 +54,7 @@ bool comparePaths(Path path1, Path path2){
     return path1.hoops < path2.hoops;
 }
 
-void Transactions::process_PendingTransactions(){
+void Transactions::process_PendingTransactions_old(){
     Transaction tx;
     float tx_fee = 0.003;
 
@@ -221,7 +221,7 @@ void Transactions::process_PendingTransactions(){
 
         //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
         //const std::string request_back = "0x38ed1739"+hexAmmount0+hexAmmount0 +"00000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
-        const std::string request_back = "0x7daa0ee8"+hexAmmount0 + Config::server.server_id + "000000000000000000000000"+ router +"0000000000000000000000000000000000000000000000000000000000000080"+hopsHex+swap_path;
+        const std::string request_back = "0xd565798e"+hexAmmount0 + Config::server.server_id + "000000000000000000000000"+ router +"0000000000000000000000000000000000000000000000000000000000000080"+hopsHex+swap_path;
 
         std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                               "\t\"params\":[\n"
@@ -493,7 +493,20 @@ void Transactions::process_PendingTransactions_NEW(){
 
 }
 
-void Transactions::process_PendingTransactions_old(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+void Transactions::process_PendingTransactions(){
     Transaction tx;
     float tx_fee = 0.003;
 
@@ -505,6 +518,12 @@ void Transactions::process_PendingTransactions_old(){
     }
 
     if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
+
+    // Check last_tx_time availability
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+            >
+            (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
+        return;
 
 
     if(Config::addrBlacklist.contains(tx.from)) return;
@@ -715,57 +734,6 @@ void Transactions::process_PendingTransactions_old(){
     //if( !PairServer::Seed.FactoryToContractMap.contains(pair_data.factory_address)) return; // Only DeX than we have.
 
 
-    //TEST MAKE BACKRUN ATTACK
-
-    std::vector<Path> buy_paths =  pair_data.paths[token0][0];
-
-    std::vector<Path> sell_paths =  pair_data.paths[token0][1];
-
-    if(buy_paths.size() > 0 && sell_paths.size() > 0){
-        std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
-        std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
-
-
-        std::string t0;
-        std::string t1;
-        mpz_class reserves_t1;
-
-
-        std::string swap_path = buy_paths[0].swap_path_str+sell_paths[0].swap_path_str;
-        if(swap_path.substr(0, 64) != swap_path.substr(swap_path.length()-64, 64)){
-            swap_path = swap_path+swap_path.substr(0, 64);
-        }
-
-
-        std::string deadline = to_string(std::time(nullptr) + 30); //current timestamp + 30 seconds
-        std::string deadlineHex = PolyHex::ToHex(deadline);
-
-        std::string deadLineWithZerosHex = std::string(64 - deadlineHex.length(), '0') + deadlineHex;
-
-        int hoops = swap_path.length()/64;
-        std::string hopsHex = to_string(hoops);
-        hopsHex = PolyHex::ToHex(hopsHex);
-        hopsHex = std::string(64 - hopsHex.length(), '0') + hopsHex;
-
-        //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
-        std::string request_back = "0x38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c"+deadLineWithZerosHex+hopsHex+swap_path;
-
-        std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
-                              "\t\"params\":[\n"
-                              "        {\n"
-                              "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                              "        \"to\": \""+ pair_data.exchange_router + "\",\n"
-                              +gasParams+
-                              "        \"type\": \""+ tx.type + "\",\n"
-
-                                                                "\"data\": \""+request_back+"\"\n"
-                                                                                       "        } \n"
-                                                                                       // "    \"latest\"\n"
-                                                                                       "    ]";
-        wsHandler::sendMessage(ws_data);
-    }
-
-    //END.
 
 
     Pair ordered_pair_data = pair_data;
@@ -860,8 +828,7 @@ void Transactions::process_PendingTransactions_old(){
     token1 = "000000000000000000000000" + StringConverter::remove0x(token1);
 
 
-    std::string contract_addr = "0xc5a94ff468f13abd292532fdc149609a9d29b26f";
-    std::string contract_addr_coppy = contract_addr;
+
     //38ed1739
 
     /*
@@ -919,7 +886,7 @@ void Transactions::process_PendingTransactions_old(){
                           "\t\"params\":[\n"
                           "        {\n"
                           "        \"from\": \"0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332\",\n"
-                          "        \"to\": \""+ contract_addr + "\",\n"
+                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +gasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
 
@@ -927,7 +894,7 @@ void Transactions::process_PendingTransactions_old(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-  // wsHandler::sendMessage(ws_data);
+   wsHandler::sendMessage(ws_data);
 
     //BUY
     request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
@@ -936,7 +903,7 @@ void Transactions::process_PendingTransactions_old(){
                           "\t\"params\":[\n"
                           "        {\n"
                           "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                          "        \"to\": \""+ contract_addr + "\",\n"
+                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +buygasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
 
@@ -944,7 +911,7 @@ void Transactions::process_PendingTransactions_old(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-   //wsHandler::sendMessage(ws_data);
+   wsHandler::sendMessage(ws_data);
 
 
 
@@ -978,7 +945,7 @@ void Transactions::process_PendingTransactions_old(){
     }
 
 
-
+    last_tx_time = system_clock::now();
     std::cout << std::endl << std::endl;
 }
 

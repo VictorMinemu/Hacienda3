@@ -3,7 +3,6 @@
 //
 
 #include "Config.h"
-#include <stdio.h>
 
 Server Config::server;
 Matic Config::matic;
