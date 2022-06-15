@@ -18,6 +18,8 @@
 
 #include "./Controllers/Gas/Gas.h"
 
+#include "./Controllers/Heartbeat/Heartbeat.h"
+
 #include "./global.h"
 using namespace std;
 using namespace std::chrono;
@@ -65,6 +67,9 @@ int main() {
 
     // Launch Gas Thread
     std::thread gasUpdateThread(Gas::LaunchTask);
+
+    // Launch Heartbeat Thread
+    std::thread beatThread(Heartbeat::StartBeating);
 
     //TODO: check if pair data lenth is different from last time paths were generated, if is diferent calculate paths.
 

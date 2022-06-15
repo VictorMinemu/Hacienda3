@@ -498,14 +498,6 @@ void Transactions::process_PendingTransactions_NEW(){
 
 
 
-
-
-
-
-
-
-
-
 void Transactions::process_PendingTransactions(){
     Transaction tx;
     float tx_fee = 0.003;
