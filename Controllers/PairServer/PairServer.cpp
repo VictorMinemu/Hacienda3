@@ -98,7 +98,7 @@ void PairServer::Fetch()
 
                     if (newPair.decimals_token0 == 0 || newPair.decimals_token1 == 0) // Es un token prehistorico!
                     {
-                        pairsCount--;
+                        pairsCountDone++;
                         continue;
                     }
 
@@ -108,7 +108,7 @@ void PairServer::Fetch()
 
                     if (newPair.reserve_token0 == mpz_class(0) || newPair.reserve_token1 == mpz_class(0))
                     {
-                        pairsCount--;
+                        pairsCountDone++;
                         continue;
                     }
                 }
