@@ -115,7 +115,7 @@ void Gas::LaunchTask() {
         try {
 
             if (doc.HasParseError() || (doc["message"].GetType() != 4 || doc["message"] != "OK")) {
-                GasAttempts = 5;
+                GasAttempts = 12;
 
                 Config::matic.StandardPriceGwei = stod(doc["result"]["SafeGasPrice"].GetString());
                 Config::matic.CoinPrice = stod(doc["result"]["UsdPrice"].GetString());
