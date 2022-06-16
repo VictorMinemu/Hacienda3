@@ -947,6 +947,10 @@ void Transactions::process_PendingTransactions(){
 }
 
 void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr) {
+
+    if (Config::server.server_id != "0000000000000000000000000000000000000000000000000000000000000001") // Only server one sends this.
+        return;
+
     std::stringstream PI_stream;
     PI_stream << PI;
 
