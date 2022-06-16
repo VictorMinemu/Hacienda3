@@ -19,6 +19,9 @@
 #include <iostream>
 
 #include "../PairData/PairData.h"
+
+#include "../Http/Http.h"
+
 using namespace rapidjson;
 
 
@@ -40,6 +43,10 @@ public:
 
     void process_PendingTransactions_old();
     static void process_PendingTransactions_NEW();
+
+private:
+    static void SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr);
+    //static std::string BuildDiscordMessage();
 };
 
 
