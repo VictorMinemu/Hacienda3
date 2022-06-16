@@ -105,6 +105,12 @@ void PairServer::Fetch()
                     // Reserves
                     newPair.reserve_token0 = mpz_class(pairRaw["token0Reserves"].GetString());
                     newPair.reserve_token1 = mpz_class(pairRaw["token1Reserves"].GetString());
+
+                    if (newPair.reserve_token0 == mpz_class(0) || newPair.reserve_token1 == mpz_class(0))
+                    {
+                        pairsCount--;
+                        continue;
+                    }
                 }
 
                 catch (std::exception& ex) {
