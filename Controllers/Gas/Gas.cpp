@@ -112,33 +112,36 @@ void Gas::LaunchTask() {
 
         //std::string hola = incomingValue["message"].asString();
 
+        try {
 
-        if (doc.HasParseError() || (doc["message"].GetType() != 4 || doc["message"] != "OK"))
-        {
-            GasAttempts = 15;
+            if (doc.HasParseError() || (doc["message"].GetType() != 4 || doc["message"] != "OK")) {
+                GasAttempts = 15;
 
-            Config::matic.StandardPriceGwei = stod(doc["result"]["SafeGasPrice"].GetString());
-            Config::matic.CoinPrice = stod(doc["result"]["UsdPrice"].GetString());
+                Config::matic.StandardPriceGwei = stod(doc["result"]["SafeGasPrice"].GetString());
+                Config::matic.CoinPrice = stod(doc["result"]["UsdPrice"].GetString());
 /*
             GasResult gasInfo = GasHelper::GetGasResult();
             std::cout << std::endl << "Successfully Updated Gas Price" << std::endl << "Prioritary: " << Config::matic.FastPriceGwei << " GWEI = " << gasInfo.GasPriceOnGasCoin << " MATIC per GWEI = " << gasInfo.GasPriceOnUsd << " USD per GWEI"  << std::endl
                       << "MATIC price: " << Config::matic.CoinPrice << std::endl << "Promedium USD cost: " << gasInfo.UsdCostPromedium << std::endl;
                       */
 
-           // std::cout << std::endl << "Successfully Updated Gas Price" << std::endl;
-        }
-        else {
+                // std::cout << std::endl << "Successfully Updated Gas Price" << std::endl;
+            } else {
 
-            if (GasAttempts > 0) {
-                GasAttempts--;
-            }
-            else {
-                std::cout << std::endl << "Failed to update Gas price. Stopping..." << std::endl;
-                throw std::runtime_error("Gas Update failed too many times");
+                if (GasAttempts > 0) {
+                    GasAttempts--;
+                } else {
+                    std::cout << std::endl << "Failed to update Gas price. Stopping..." << std::endl;
+                    throw std::runtime_error("Gas Update failed too many times");
+                }
+
+                std::cout << std::endl << "Failed to Update Gas Price" << std::endl << "Cached Standard: "
+                          << Config::matic.StandardPriceGwei << " GWEI" << std::endl
+                          << "Cached MATIC price: " << Config::matic.CoinPrice << std::endl << std::endl;
             }
 
-            std::cout << std::endl << "Failed to Update Gas Price" << std::endl << "Cached Standard: " << Config::matic.StandardPriceGwei << " GWEI" << std::endl
-                      << "Cached MATIC price: " << Config::matic.CoinPrice << std::endl << std::endl;
+        } catch (exception& ex) {
+            std::cout << std::endl << "Polyscan gas oracle produced an exception: " << ex.what() << std::endl;
         }
 
 
