@@ -76,6 +76,7 @@ public:
     static void generatePaths_helper(std::unordered_map<std::string, Pair> pairs);
     static void generatePaths_helper_mt(const boost::sub_range<const std::unordered_map<std::string,Pair>> pairs);
     static std::vector<Path> findPaths(const std::string& tokenI, const std::string& tokenF, const std::string& factory_addr = "", const std::string& exclude_token = "");
+    static std::vector<mpf_class> getEaEb(std::string tokenIN, std::vector<Pair*> path, double fee);
 
 protected:
 

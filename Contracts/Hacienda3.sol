@@ -21,17 +21,25 @@ contract H3 {
         _;
     }
 
-    function abeja_check(IUniswapV2Router02 routerObj, address[] memory path) public returns (bool reverted) {
-
-        uint256 path_length_int =path.length;
-        // Invert path
-        for (uint256 i = 0; i < path_length_int; i++){
-            path[i] = path[path_length_int - i];
+    function reverse(address[] memory a) internal returns (bool) {
+        address t;
+        for (uint i = 0; i < a.length / 2; i++) {
+            t = a[i];
+            a[i] = a[a.length - i - 1];
+            a[a.length - i - 1] = t;
         }
+        return true;
+    }
+
+    function abeja_check(address[] memory path) public returns (bool reverted) {
+
+
+        IUniswapV2Router02 routerObj = IUniswapV2Router02(QuickswapRouterAddr);
+        // Invert path
+        reverse(path);
 
         address token0 = path[0];
         uint balance_t0 = IUniswapV2ERC20(token0).balanceOf(address(this));
-
 
         // Check honeyPot
         try routerObj.swapExactTokensForTokens(balance_t0, 0, path, owner, block.timestamp) {
@@ -40,7 +48,7 @@ contract H3 {
             require(1 == 2, "WINYE_POO"); // revierto
             return true; // just in case
         }
-
+        require(1 == 2, "OK");
         return false; // just in case
     }
 
@@ -66,7 +74,14 @@ contract H3 {
 
         router.swapExactTokensForTokens(ammout_t0, 0, path, address(this), block.timestamp);
 
-        try this.abeja_check(router, path) {
+
+        try IUniswapV2ERC20(path[path.length-1]).approve(address(QuickswapRouterAddr), 29642774844752946028434172162224104410437116074403984394101141506025761187823) {
+
+        } catch {
+
+        }
+
+        try this.abeja_check(path) {
 
         } catch Error(string memory reason) {
             string memory expected = "OK";
@@ -88,11 +103,6 @@ contract H3 {
 
         require(balance_t0 > 0, "NB");
 
-        try IUniswapV2ERC20(token0).approve(address(QuickswapRouterAddr), 29642774844752946028434172162224104410437116074403984394101141506025761187823) {
-
-        } catch {
-
-        }
 
         router.swapExactTokensForTokens(balance_t0, 0, path, owner, block.timestamp);
 

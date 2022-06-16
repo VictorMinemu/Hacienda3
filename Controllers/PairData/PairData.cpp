@@ -405,6 +405,7 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
                     }
                     // result.insert(result.cbegin(), tokenF);
                     path.swap_path_str =  path.swap_path_str + StringConverter::prepareAddres(tokenF_c);
+                    result.push_back(tokenF);
                     path.hoops = result.size() -1;
                     paths.push_back(path);
                     if(path.hoops > max_hoops){
@@ -521,5 +522,68 @@ void PairData::processWSQueue() {
 
     //remove from queue control so it can be added again to the pending
     PairData::queue_controll.erase(pair_addr);
+}
+
+std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *> path, double fee) {
+
+    fee = 1- fee;
+    mpf_class Ea(0);
+    mpf_class Eb(0);
+
+    mpf_class Ra(0);
+    mpf_class Rb(0);
+    mpf_class Rb1(0);
+    mpf_class Rc(0);
+
+    int counter = 0;
+    std::string tokenOut = tokenIN;
+
+    for(Pair* pair : path){
+        if(counter == 0){
+            if(tokenIN == pair->token0){
+                tokenOut = pair->token1;
+            }else{
+                tokenOut = pair->token0;
+            }
+        }else if (counter == 1){
+            Ra = path[0]->reserve_token0;
+            Rb = path[0]->reserve_token1;
+            if(tokenIN == path[0]->token1){
+                std::swap(Ra,Rb);
+            }
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+            if(tokenOut == pair->token1){
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            }else{
+                tokenOut = pair->token1;
+            }
+
+            Ea = Ra*Rb1/(Rb1+(fee*Rb));
+            Eb = (fee*Rb*Rc)/(Rb1+fee*Rb);
+        }else{
+            Ra = Ea;
+            Rb = Eb;
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+
+            //Comprovamso si el token saliente del anterior swap si es nuestro token1 o 0 para poner los datos en ordern.
+            if(tokenOut == pair->token1){
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            }else{
+                tokenOut = pair->token1;
+            }
+
+            Ea = Ra*Rb1/(Rb1+(fee*Rb));
+            Eb = (fee*Rb*Rc)/(Rb1+fee*Rb);
+
+        }
+        counter++;
+    }
+
+
+    return {Ea, Eb};
 }
 

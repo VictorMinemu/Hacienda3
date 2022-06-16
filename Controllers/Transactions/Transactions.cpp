@@ -251,9 +251,12 @@ void Transactions::process_PendingTransactions_old(){
 
 void Transactions::process_PendingTransactions_NEW(){
     Transaction tx;
+
+
     float tx_fee = 0.003;
 
     if(!Transactions::pending_transactions.next(tx)) return;
+
 
     if(tx.from == "0x673c3a65fb93ebb12180160c0192d4a45426b16c"){
         std::cout << "From propio detectado: " << tx.from  << " | Hash: " << tx.hash << std::endl;
@@ -295,7 +298,7 @@ void Transactions::process_PendingTransactions_NEW(){
 
     std::string tokenInicial = "0x"+splited_data[6].substr(24, 40);
 
-
+    //token1 es el último token del swap y token0 es el penultimo. "es ul último swap que se hará".
     std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
     std::string token1 = "0x"+splited_data[splited_data.size()-1].substr(24, 40);
 
@@ -311,22 +314,87 @@ void Transactions::process_PendingTransactions_NEW(){
     }
 
 
+
+
     Pair& pair_data = *pair;
 
-    mpz_class reservesT1 = pair_data.reserve_token1;
+    //Update temporally the reservers until the upadter puts the correct ammount to make attacks.
 
-    mpz_class& reserves_to_update = pair_data.reserve_token1;
+    mpz_class reserve_token1 = pair_data.reserve_token1;
 
-    if(pair_data.token1 != token1){
-        reservesT1 = pair_data.reserve_token0;
-        reserves_to_update = pair_data.reserve_token0;
+    if(token1 != pair_data.token1){
+        reserve_token1 = pair_data.reserve_token0;
     }
-    if(reservesT1 <= 0) return;
+
+    //Check for possible arbitrage opportunities.
+    auto Pairs = PairData::getPair[token1];
+
+    std::vector<Path> buy_paths = pair_data.paths[token0][0];
+    std::vector<Path> sell_paths = pair_data.paths[token0][1];
+
+    //Sort the path so we attack the shortest path.
+    std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
+    std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
 
 
-    if(PairData::getPair[token1].size() <= 1)return; //no possible way to do backrun.
+    for(Path& buy_path : buy_paths){
+
+        for(Path sell_path : sell_paths){
+
+            if(buy_path.swap_path[0] != sell_path.swap_path.back()){
+                sell_path.swap_path.push_back(buy_path.swap_path[0]);//Add the initial token so we finish the swap with the same token that we started.
+            }
+
+            std::vector<std::string> full_path;
+            //Concatenate the buy path and the sell path to get the final path.
+            full_path.insert(full_path.end(), buy_path.swap_path.begin(), buy_path.swap_path.end());
+            full_path.insert(full_path.end(), sell_path.swap_path.begin(), sell_path.swap_path.end());
+
+            //Make an array of the desired paths.
+            std::vector<Pair*> pairs_path;
+            bool error_path = false;
+
+            for(int i = 0; i < (full_path.size()-1); i++){//We subtract 1 from full path size because we want to get the pair of actual token + the next one.
+                Pair* path_pair = PairData::getPair[full_path[i]][full_path[i+1]][tx.to];
+                if(path_pair == nullptr){
+                    error_path = true;
+                    break;
+                }
+                pairs_path.push_back(path_pair);
+
+            }
+
+            if(error_path) continue;//Error in the path skip this combination.
+            std::vector<mpf_class> result = PairData::getEaEb(full_path[0], pairs_path, tx_fee);
+
+            mpf_class& Ea = result[0];
+            mpf_class& Eb = result[1];
+
+            if(Ea != 0 && Eb != 0 && Ea < Eb){
+
+                sendTX_back(tx, full_path, pair_data);
+                mpf_class profit(Eb/(Ea*1.0f));
+
+                auto stop = std::chrono::high_resolution_clock::now();
+                auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+                std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
+                std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
+                std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
+                break;//TEMP
+            }
+
+        }
+    }
 
 
+
+}
+
+void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data){
+    std::string processed_path;
+    for(std::string& token : full_path){
+        processed_path =processed_path + StringConverter::prepareAddres(token);
+    }
 
     //Check the gas and prepare it.
 
@@ -362,100 +430,17 @@ void Transactions::process_PendingTransactions_NEW(){
     }
 
 
-    //Update the reserves "This is done temporal because the pair updater it will update the reserves after the block execution to the correct ones" so we can attack on multiple small orders on a single block.
-    reserves_to_update = reserves_to_update - ammout_tFinal;
-
-
-    //Check all the possible paths.
-
-    mpz_class max_ammout_in(0);
-    mpf_class max_profit(0);
-    int hoops;
-    std::string path_str;
-    for ( auto &[token_addr, pairFromToken]: PairData::getPair[token1]) {
-
-        if(!pairFromToken.contains(pair_data.exchange_router)) continue;
-
-        Pair& pairSubToken =  *pairFromToken[pair_data.exchange_router];
-
-        mpz_class reserveT1_subToken = pairSubToken.reserve_token1;
-
-        if(pairSubToken.token1 != token1){
-            reserveT1_subToken = pairSubToken.reserve_token0;
-        }
-
-        const mpf_class suma_reservas(reserveT1_subToken+reservesT1);
-        mpf_class PI( suma_reservas/reservesT1 );
-
-        PI = PI - 1;
-
-        //Get the other token so we can get the buy path.
-        std::string token_to_buy = pairSubToken.token0;
-        if(pairSubToken.token0 == token_addr){
-            token_to_buy = pairSubToken.token1;
-        }
-
-
-        std::vector<Path> buy_paths =  pairSubToken.paths[token_to_buy][0];
-        std::vector<Path> sell_paths =  pair_data.paths[token0][1];
-
-
-        if(buy_paths.size() == 0 || sell_paths.size() == 0) continue; //If ther's not a path skip.
-
-        std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
-        std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
-
-
-        std::string swap_path = buy_paths[0].swap_path_str+sell_paths[0].swap_path_str;
-        //Make that the transaction returns the same token as the one we started.
-        if(swap_path.substr(0, 64) != swap_path.substr(swap_path.length()-64, 64)){
-            swap_path = swap_path+swap_path.substr(0, 64);
-        }
-
-        //Check if ther's enought PI to have profit.
-        int hoops_sub = swap_path.length()/64;
-        if(PI < (hoops_sub*0.0031)) continue;
-
-        mpf_class PI_diference= PI-(hoops_sub*0.0031);
-
-        //Here we ceck if this is the most profitable path.
-        if(PI_diference > max_profit){
-            max_profit = PI_diference;
-            path_str = swap_path;
-            hoops = hoops_sub;
-        }
-
-
-    }
-
-
-    if(max_profit == 0){
-        std::cout << "Not enough PI: "<< " pair addr: " << pair_data.pair_addr << " token0 " << token0 << " token1: " << token1 << std::endl;
-        auto stop = std::chrono::high_resolution_clock::now();
-        auto duration = duration_cast<std::chrono::microseconds>(stop - start);
-        std::cout << "Time: " << duration.count() << "mms" << std::endl;
-
-        return;
-    }
-
-
-
-
-    //Make the transaction.
-
-    std::string hopsHex = to_string(hoops);
-    hopsHex = PolyHex::ToHex(hopsHex);
-    hopsHex = std::string(64 - hopsHex.length(), '0') + hopsHex;
 
 
     //Calc ammout TEMP
-    const mpz_class input_ammout(1);
+    mpf_class input_ammout(3);
     mpz_class pow_decimals;
+    int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
 
-    int decimals_ti = Wallet::base_tokens["0x"+path_str.substr(0, 64).substr(24, 40)].get_si();
-    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_ti);//Decimals of the inital token.
-    const mpz_class tokenInicial_ammout(input_ammout*pow_decimals);
+    mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);//Decimals of the inital token.
+    input_ammout = input_ammout*pow_decimals;
 
+    mpz_class tokenInicial_ammout(input_ammout);
 
     std::string hexAmmount0 = tokenInicial_ammout.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
@@ -465,8 +450,12 @@ void Transactions::process_PendingTransactions_NEW(){
     router = StringConverter::remove0x(router);
     router = "000000000000000000000000" + router;
 
-    //38ed1739000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000000000003b9aca0000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c 0000000000000000000000000000000000000000000000000000000000000003 000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c000000000000000000000000673c3a65fb93ebb12180160c0192d4a45426b16c
-    const std::string request_back = "0x7daa0ee8"+hexAmmount0 + router +"0000000000000000000000000000000000000000000000000000000000000060"+hopsHex+path_str;
+
+    std::string hopsHex = to_string(processed_path.length()/64);
+    hopsHex = PolyHex::ToHex(hopsHex);
+    hopsHex = std::string(64 - hopsHex.length(), '0') + hopsHex;
+
+    const std::string request_back = "0xd565798e"+hexAmmount0 + Config::server.server_id + router  +"0000000000000000000000000000000000000000000000000000000000000080"+hopsHex+processed_path;
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
@@ -481,19 +470,7 @@ void Transactions::process_PendingTransactions_NEW(){
                                                                                         // "    \"latest\"\n"
                                                                                         "    ]";
     wsHandler::sendMessage(ws_data);
-
-    auto stop = std::chrono::high_resolution_clock::now();
-    auto duration = duration_cast<std::chrono::microseconds>(stop - start);
-
-    std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
-    std::cout << "Time: " << duration.count() << "mms" << std::endl;
-
-
     last_tx_time = system_clock::now();
-
-
-    //END.
-
 }
 
 
@@ -968,6 +945,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     std::cout << std::endl << "Sent notification to transactions channel." << std::endl;
 
 }
+
 
 
 

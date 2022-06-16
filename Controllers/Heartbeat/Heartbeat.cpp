@@ -47,7 +47,7 @@ void Heartbeat::StartBeating() {
         auto stop = std::chrono::high_resolution_clock::now();
         auto duration = duration_cast<std::chrono::milliseconds>(stop - start);
 
-        std::cout << std::endl << std::endl << "♥ Heartbeat sent on " << duration.count() << "ms" << " ! I'm ServerID: " << Config::server.server_id << std::endl << std::endl;
+        //std::cout << std::endl << std::endl << "♥ Heartbeat sent on " << duration.count() << "ms" << " ! I'm ServerID: " << Config::server.server_id << std::endl << std::endl;
         std::this_thread::sleep_until(system_clock::now() + seconds(5));
     }
 }
