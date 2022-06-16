@@ -115,7 +115,7 @@ void Gas::LaunchTask() {
         try {
 
             if (doc.HasParseError() || (doc["message"].GetType() != 4 || doc["message"] != "OK")) {
-                GasAttempts = 15;
+                GasAttempts = 5;
 
                 Config::matic.StandardPriceGwei = stod(doc["result"]["SafeGasPrice"].GetString());
                 Config::matic.CoinPrice = stod(doc["result"]["UsdPrice"].GetString());
@@ -142,6 +142,7 @@ void Gas::LaunchTask() {
 
         } catch (exception& ex) {
             std::cout << std::endl << "Polyscan gas oracle produced an exception: " << ex.what() << std::endl;
+            GasAttempts--;
         }
 
 
