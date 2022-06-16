@@ -97,7 +97,10 @@ void PairServer::Fetch()
                     newPair.decimals_token1 = pairRaw["token1Decimals"].GetInt();
 
                     if (newPair.decimals_token0 == 0 || newPair.decimals_token1 == 0) // Es un token prehistorico!
+                    {
                         pairsCount--;
+                        continue;
+                    }
 
                     // Reserves
                     newPair.reserve_token0 = mpz_class(pairRaw["token0Reserves"].GetString());
