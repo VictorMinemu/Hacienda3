@@ -246,6 +246,7 @@ void Transactions::process_PendingTransactions_old(){
 
     last_tx_time = system_clock::now();
     SendDiscordMessage(tx, PI, pair_data.pair_addr);
+    Wallet::CallUpdateNonces();
 
 }
 
@@ -851,6 +852,8 @@ void Transactions::process_PendingTransactions(){
 
     array_size_abi = std::string(64-array_size_abi.length(), '0') + array_size_abi;
 
+    std::string& buyerAddress = Config::server.backrun_addr;
+    std::string sellerAddress = "0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332";
 
     //BUY
     std::string request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
@@ -858,10 +861,11 @@ void Transactions::process_PendingTransactions(){
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
-                          "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+                          "        \"from\": \""+ buyerAddress + "\",\n"
                           "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +buygasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
+                          "        \"nonce\": \""+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request+"\"\n"
                                                                                    "        } \n"
@@ -872,13 +876,15 @@ void Transactions::process_PendingTransactions(){
     //SELL
     request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
 
+
      ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
-                          "        \"from\": \"0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332\",\n"
+                          "        \"from\": \"" + sellerAddress + "\",\n"
                           "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +gasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
+                          "        \"nonce\": \""+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request+"\"\n"
                                                                                    "        } \n"
@@ -922,6 +928,7 @@ void Transactions::process_PendingTransactions(){
 
     last_tx_time = system_clock::now();
     SendDiscordMessage(tx, PI, ordered_pair_data.pair_addr);
+    Wallet::CallUpdateNonces();
 
     std::cout << std::endl << std::endl;
 }

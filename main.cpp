@@ -54,6 +54,9 @@ int main() {
     Config::StartupConfig();
     Config::StartupBlacklist();
 
+    //Startup wallets
+    Wallet::Seed();
+
     //LOAD THIS FROM CONFIG IN PRODUCTION:
     Wallet::base_tokens.emplace("0xc2132d05d31c914a87c6611c10748aeb04b58e8f", mpz_class(6));
     Wallet::base_tokens.emplace("0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", mpz_class(18));

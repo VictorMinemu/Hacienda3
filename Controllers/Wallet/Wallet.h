@@ -23,7 +23,7 @@ using namespace rapidjson;
 class Wallet {
 public:
     //Properties:
-    const std::string address;
+    std::string address;
 
     bool busy = false;
 
@@ -48,6 +48,9 @@ public:
    // Nonce
    void FetchNonces();
    void UpdateNonces();
+   static void CallUpdateNonces();
+
    Wallet(std::string address);
+   Wallet(); // dont use just for accessing the walletMap
 };
 

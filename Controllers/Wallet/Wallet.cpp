@@ -76,11 +76,33 @@ void Wallet::Seed() {
   Wallet::walletMap.emplace(Config::server.backrun_addr, Wallet(Config::server.backrun_addr));
 
   // Seller
+  std::string sellerAddr = "0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332";
+  Wallet::walletMap.emplace(sellerAddr, Wallet(sellerAddr));
+
+  // Request
+  for (auto& [key, wallet] : Wallet::walletMap)
+  {
+      Wallet& walletObj = wallet;
+      walletObj.FetchNonces();
+  }
   
 
   Wallet::seedDone = true;
 }
 
+void Wallet::CallUpdateNonces() {
+    for (auto& [key, wallet] : Wallet::walletMap)
+    {
+        Wallet& walletObj = wallet;
+        walletObj.UpdateNonces();
+    }
+}
+
 Wallet::Wallet(std::string address) {
+    this->address = address;
+    this->pending_transactions = {};
+}
+
+Wallet::Wallet() {
 
 }
