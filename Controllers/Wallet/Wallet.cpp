@@ -64,7 +64,8 @@ void Wallet::UpdateNonces() {
         return;
     }
 
-    std::string next_nonce_str = std::to_string(this->next_nonce_int++);
+    this->next_nonce_int++;
+    std::string next_nonce_str = std::to_string(this->next_nonce_int);
     this->next_nonce_hex = PolyHex::ToHex(next_nonce_str);
 
     this->current_nonce++;
@@ -88,8 +89,12 @@ void Wallet::Seed() {
   // Request
   for (auto& [key, wallet] : Wallet::walletMap)
   {
-      Wallet& walletObj = wallet;
+      Wallet walletObj = wallet;
       walletObj.FetchNonces();
+
+      // Make sure
+      wallet = walletObj;
+      Wallet::walletMap[wallet.address] = wallet;
   }
 
 
