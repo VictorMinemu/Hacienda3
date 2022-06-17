@@ -672,7 +672,7 @@ void Transactions::process_PendingTransactions(){
 
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
-        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))*Config::server.gasMultiplier).get_str();
+        temp = mpz_class(mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice)) * mpf_class(Config::server.gasMultiplier))).get_str();
         buygasParams += "        \"gasPrice\": \"0x" + PolyHex::ToHex(temp)  + "\",\n";
 
         if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
@@ -681,13 +681,13 @@ void Transactions::process_PendingTransactions(){
     if(isType0x2){
         if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))*Config::server.gasMultiplier).get_str();
+            temp = mpz_class(mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))* mpf_class(Config::server.gasMultiplier))).get_str();
             buygasParams += "        \"maxPriorityFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
         if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))*Config::server.gasMultiplier).get_str();
+            temp = mpz_class(mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))* mpf_class(Config::server.gasMultiplier))).get_str();
             buygasParams += "        \"maxFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
