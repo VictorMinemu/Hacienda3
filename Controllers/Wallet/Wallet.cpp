@@ -7,7 +7,7 @@
 
 std::unordered_map<std::string, mpz_class> Wallet::base_tokens;
 std::map<std::string, Wallet> Wallet::walletMap;
-bool Wallet::seedDone;
+bool Wallet::seedDone = false;
 
 void Wallet::FetchNonces() {
     if (this->nonceFetched) {
@@ -91,7 +91,7 @@ void Wallet::Seed() {
       Wallet& walletObj = wallet;
       walletObj.FetchNonces();
   }
-  
+
 
   Wallet::seedDone = true;
 }

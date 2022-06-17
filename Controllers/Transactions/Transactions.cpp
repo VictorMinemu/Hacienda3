@@ -494,7 +494,7 @@ void Transactions::process_PendingTransactions(){
     if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
 
     // Check last_tx_time availability
-    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 40)
             >
             (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
         return;
@@ -727,6 +727,12 @@ void Transactions::process_PendingTransactions(){
 
     if(reserves_to_use <= 0) return;
 
+    /*
+    if(!multi_hoop){
+        price_tf_ti = ordered_pair_data.reserve_token1/ordered_pair_data.reserve_token0;
+    }
+     */
+
     mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
     if( PI > 1.30) return; //If price impact is greater than 30% we don't trust the tx.
@@ -753,11 +759,11 @@ void Transactions::process_PendingTransactions(){
 
     victim_slippage = 1 - victim_slippage; // get the actual slippage.
 
-
-
+    //Avoid too much slippage.
+    if(victim_slippage >= 0.15 || victim_slippage <= 0) return;
 
     //return (pair.reserve0*maxSlipagge / ((BigDecimal(1)-maxSlipagge) * (BigDecimal(1)- this->fee)));
-    mpf_class max_entry(ordered_pair_data.reserve_token1*victim_slippage);
+    mpf_class max_entry(ordered_pair_data.reserve_token0*victim_slippage);
     max_entry = max_entry/price_tf_ti;//Convert the ammout of token final to token inical of our wallet.
 
     price = price - (price*0.02); //Add 2% slippage

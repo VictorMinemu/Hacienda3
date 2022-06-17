@@ -31,7 +31,7 @@ public:
     int next_nonce_int;
     std::string next_nonce_hex;
 
-    bool nonceFetched;
+    bool nonceFetched = false;
     static bool seedDone;
 
     std::vector<std::string> pending_transactions;
