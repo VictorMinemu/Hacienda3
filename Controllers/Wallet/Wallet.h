@@ -11,6 +11,14 @@
 #include <mpirxx.h>
 
 #include <unordered_map>
+#include "../../Include/rapidjson/rapidjson.h"
+#include "../../Include/rapidjson/document.h"
+#include "../Http/Http.h"
+#include "../../Utils/PolyHex.h"
+#include "../Config/Config.h"
+
+using namespace rapidjson;
+
 
 class Wallet {
 public:
@@ -32,5 +40,14 @@ public:
 
     //Statics:
    static std::unordered_map<std::string, mpz_class> base_tokens;//Key: token_addr, Value: Balance
+   static std::map<std::string, Wallet> walletMap; // Key Address, Wallet: walletObj
+
+   // Seed
+   static void Seed();
+
+   // Nonce
+   void FetchNonces();
+   void UpdateNonces();
+   Wallet(std::string address);
 };
 
