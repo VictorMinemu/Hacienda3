@@ -872,7 +872,7 @@ void Transactions::process_PendingTransactions(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-    wsHandler::sendMessage(ws_data);
+    //wsHandler::sendMessage(ws_data);
 
     //SELL
     request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
@@ -891,7 +891,7 @@ void Transactions::process_PendingTransactions(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-   wsHandler::sendMessage(ws_data);
+   //wsHandler::sendMessage(ws_data);
 
 
 

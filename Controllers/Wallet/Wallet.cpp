@@ -17,12 +17,15 @@ void Wallet::FetchNonces() {
 
     std::cout << "About to fetch nonces for Wallet: " << this->address << std::endl;
 
-    std::string payload = "\t\"method\":\"eth_getTransactionCount\",\n"
+    std::string payload = "{"
+
+            "\t\"method\":\"eth_getTransactionCount\",\n"
                           "\t\"params\":[\n"
                           "\""+this->address+"\",\n"
                           "\"latest\"\n"
                           "],"
-                          "\"id\": 1";
+                          "\"id\": 1"
+                          "}";
 
     Http nonceClient("http://" + Config::server.ip + ":" + Config::server.webPort + "/"
             , HttpMethod::Post, {}, payload
@@ -30,10 +33,13 @@ void Wallet::FetchNonces() {
 
     std::string jsonResponse = nonceClient.WebRequest();
 
+   // std::cout << payload << std::endl;
+    //std::cout << jsonResponse;
+
     Document nonceDoc;
     nonceDoc.Parse(jsonResponse.c_str());
 
-    if ((nonceDoc.HasParseError()) || (nonceDoc["result"].GetType() != 4)) {
+    if ((nonceDoc.HasParseError()) || (nonceDoc["id"].GetType() != 6)) {
         std::cout << "Error fetching nonces for Wallet: " << this->address;
 
         throw std::runtime_error("Error fetching nonces");
