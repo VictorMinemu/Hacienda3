@@ -733,12 +733,12 @@ void Transactions::process_PendingTransactions(){
     }
      */
 
-    mpf_class PI = (ammount_token0_victim+ordered_pair_data.reserve_token0)/ordered_pair_data.reserve_token0;
+    mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
 
     if( PI > 1.30) return; //If price impact is greater than 30% we don't trust the tx.
 
     if(PI < 1+( (splited_data.size() - 6) * tx_fee * 2) ) {
-      std::cout << "Not enought PI: paths: Buy count: " << pair_data.paths[token0][0].size()<< "|" <<pair_data.paths[token1][0].size() << " Sell count: " << pair_data.paths[token0][1].size() << "|" << pair_data.paths[token1][1].size() << std::endl;
+      std::cout << "Not enought PI: "<<PI<<" paths: Buy count: " << pair_data.paths[token0][0].size()<< "|" <<pair_data.paths[token1][0].size() << " Sell count: " << pair_data.paths[token0][1].size() << "|" << pair_data.paths[token1][1].size() << std::endl;
       if(multi_hoop) std::cout << "Tx Multi-Hoop" << std::endl;
 
       return;
