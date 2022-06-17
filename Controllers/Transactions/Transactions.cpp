@@ -670,7 +670,7 @@ void Transactions::process_PendingTransactions(){
 
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
-        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))+100).get_str();
+        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))+1000).get_str();
         buygasParams += "        \"gasPrice\": \"0x" + PolyHex::ToHex(temp)  + "\",\n";
 
         if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
@@ -679,13 +679,13 @@ void Transactions::process_PendingTransactions(){
     if(isType0x2){
         if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))+100).get_str();
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))+1000).get_str();
             buygasParams += "        \"maxPriorityFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
         if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))+100).get_str();
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))+1000).get_str();
             buygasParams += "        \"maxFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
@@ -695,7 +695,7 @@ void Transactions::process_PendingTransactions(){
 
     if ( !(tx.gas != "" && tx.gas.empty()) ){
         gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
-        buygasParams += "        \"gas\": \"" + tx.gas + "\",\n";
+        buygasParams += "        \"gas\": \"0xf4240\",\n";
     }
 
     //QS:
@@ -762,7 +762,7 @@ void Transactions::process_PendingTransactions(){
 
 
 
-    mpf_class input_ammout(0.1);
+    mpf_class input_ammout(5);
     mpz_class pow_decimals;
     if(decimals_tI == 0){//In case we have token0 in our wallet then the first loop it will not execute and we have to assign the number of decimals.
         decimals_tI = ordered_pair_data.decimals_token0;
@@ -851,10 +851,28 @@ void Transactions::process_PendingTransactions(){
 
     array_size_abi = std::string(64-array_size_abi.length(), '0') + array_size_abi;
 
-    //SELL
-    std::string request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
+
+    //BUY
+    std::string request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+                          "\t\"params\":[\n"
+                          "        {\n"
+                          "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
+                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
+                          +buygasParams+
+                          "        \"type\": \""+ tx.type + "\",\n"
+
+                                                            "\"data\": \""+request+"\"\n"
+                                                                                   "        } \n"
+                                                                                   // "    \"latest\"\n"
+                                                                                   "    ]";
+    wsHandler::sendMessage(ws_data);
+
+    //SELL
+    request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
+
+     ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
                           "        \"from\": \"0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332\",\n"
@@ -868,22 +886,7 @@ void Transactions::process_PendingTransactions(){
                                                                                    "    ]";
    wsHandler::sendMessage(ws_data);
 
-    //BUY
-    request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
 
-    ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
-                          "\t\"params\":[\n"
-                          "        {\n"
-                          "        \"from\": \"0x673c3a65fB93ebB12180160c0192d4a45426B16c\",\n"
-                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
-                          +buygasParams+
-                          "        \"type\": \""+ tx.type + "\",\n"
-
-                                                            "\"data\": \""+request+"\"\n"
-                                                                                   "        } \n"
-                                                                                   // "    \"latest\"\n"
-                                                                                   "    ]";
-   wsHandler::sendMessage(ws_data);
 
 
 
