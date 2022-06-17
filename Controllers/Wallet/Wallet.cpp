@@ -89,12 +89,8 @@ void Wallet::Seed() {
   // Request
   for (auto& [key, wallet] : Wallet::walletMap)
   {
-      Wallet walletObj = wallet;
+      Wallet& walletObj = wallet;
       walletObj.FetchNonces();
-
-      // Make sure
-      wallet = walletObj;
-      Wallet::walletMap[wallet.address] = wallet;
   }
 
 
@@ -104,8 +100,12 @@ void Wallet::Seed() {
 void Wallet::CallUpdateNonces() {
     for (auto& [key, wallet] : Wallet::walletMap)
     {
-        Wallet& walletObj = wallet;
+        Wallet walletObj = wallet;
         walletObj.UpdateNonces();
+
+        // Make sure
+        wallet = walletObj;
+        Wallet::walletMap[wallet.address] = wallet;
     }
 }
 
