@@ -466,7 +466,7 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                           "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +gasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
-                          "        \"nonce\": \""+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
+                          "        \"nonce\": \"""0x"+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request_back+"\"\n"
                                                                                         "        } \n"
@@ -866,7 +866,7 @@ void Transactions::process_PendingTransactions(){
                           "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +buygasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
-                          "        \"nonce\": \""+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
+                          "        \"nonce\": \"""0x"+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request+"\"\n"
                                                                                    "        } \n"
@@ -885,7 +885,7 @@ void Transactions::process_PendingTransactions(){
                           "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +gasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
-                          "        \"nonce\": \""+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
+                          "        \"nonce\": \"""0x"+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request+"\"\n"
                                                                                    "        } \n"
