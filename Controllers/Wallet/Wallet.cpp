@@ -48,7 +48,7 @@ void Wallet::FetchNonces() {
     this->current_nonce = this->next_nonce_int - 1;
 
     this->nonceFetched = true;
-    std::cout << "(Debug) Sucessfully fetched nonces for Wallet: " << this->address << std::endl;
+    std::cout << "(Debug) Sucessfully fetched nonces for Wallet: " << this->address << std::endl << "Next nonce: " << this->next_nonce_int << std::endl;
 
 }
 

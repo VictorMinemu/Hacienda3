@@ -246,7 +246,6 @@ void Transactions::process_PendingTransactions_old(){
 
     last_tx_time = system_clock::now();
     SendDiscordMessage(tx, PI, pair_data.pair_addr);
-    Wallet::CallUpdateNonces();
 
 }
 
@@ -381,13 +380,13 @@ void Transactions::process_PendingTransactions_NEW(){
                 std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
                 std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
                 std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
+
+                SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
                 break;//TEMP
             }
 
         }
     }
-
-
 
 }
 
@@ -458,13 +457,16 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
     const std::string request_back = "0xd565798e"+hexAmmount0 + Config::server.server_id + router  +"0000000000000000000000000000000000000000000000000000000000000080"+hopsHex+processed_path;
 
+    std::string& buyerAddress = Config::server.backrun_addr;
+
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
-                          "        \"from\": \""+Config::server.backrun_addr+"\",\n"
-                                                                             "        \"to\": \""+ Config::server.h3_addr + "\",\n"
+                          "        \"from\": \""+buyerAddress+"\",\n"
+                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
                           +gasParams+
                           "        \"type\": \""+ tx.type + "\",\n"
+                          "        \"nonce\": \""+ Wallet::walletMap[buyerAddress].next_nonce_hex + "\",\n"
 
                                                             "\"data\": \""+request_back+"\"\n"
                                                                                         "        } \n"
@@ -472,10 +474,9 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                                                                                         "    ]";
     wsHandler::sendMessage(ws_data);
     last_tx_time = system_clock::now();
+
+    Wallet::CallUpdateNonces();
 }
-
-
-
 
 
 
