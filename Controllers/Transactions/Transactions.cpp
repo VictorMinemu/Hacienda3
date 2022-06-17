@@ -672,7 +672,7 @@ void Transactions::process_PendingTransactions(){
 
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
-        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))+1000).get_str();
+        temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.gasPrice))*Config::server.gasMultiplier).get_str();
         buygasParams += "        \"gasPrice\": \"0x" + PolyHex::ToHex(temp)  + "\",\n";
 
         if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
@@ -681,13 +681,13 @@ void Transactions::process_PendingTransactions(){
     if(isType0x2){
         if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))+1000).get_str();
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxPriorityFeePerGas))*Config::server.gasMultiplier).get_str();
             buygasParams += "        \"maxPriorityFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
         if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
-            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))+1000).get_str();
+            temp = mpz_class(mpz_class(PolyHex::ToDecimal(tx_copy.maxFeePerGas))*Config::server.gasMultiplier).get_str();
             buygasParams += "        \"maxFeePerGas\": \"0x" + PolyHex::ToHex(temp) + "\",\n";
         }
 
@@ -733,7 +733,7 @@ void Transactions::process_PendingTransactions(){
     }
      */
 
-    mpf_class PI = (ammount_token1_victim+reserves_to_use)/reserves_to_use;
+    mpf_class PI = (ammount_token0_victim+ordered_pair_data.reserve_token0)/ordered_pair_data.reserve_token0;
 
     if( PI > 1.30) return; //If price impact is greater than 30% we don't trust the tx.
 
@@ -780,6 +780,11 @@ void Transactions::process_PendingTransactions(){
     input_ammout = input_ammout*pow_decimals;
 
     mpz_class ammount_t(input_ammout);//Ammout of token 0 .
+
+    mpz_class victims_firtsToken_ammout(PolyHex::ToDecimal(splited_data[0]));
+    if(ammount_t >= (victims_firtsToken_ammout/2)){
+        ammount_t = victims_firtsToken_ammout/2;
+    }
 
     if( ammount_t > max_entry){
         ammount_t = max_entry*0.9;
@@ -862,10 +867,29 @@ void Transactions::process_PendingTransactions(){
     std::string& buyerAddress = Config::server.backrun_addr;
     std::string sellerAddress = "0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332";
 
-    //BUY
-    std::string request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
+    //SELL
+    std::string request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
+
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+              "\t\"params\":[\n"
+              "        {\n"
+              "        \"from\": \"" + sellerAddress + "\",\n"
+                                                       "        \"to\": \""+ Config::server.h3_addr + "\",\n"
+              +gasParams+
+              "        \"type\": \""+ tx.type + "\",\n"
+                                                "        \"nonce\": \"""0x"+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
+
+                                                                                                                               "\"data\": \""+request+"\"\n"
+                                                                                                                                                      "        } \n"
+                                                                                                                                                      // "    \"latest\"\n"
+                                                                                                                                                      "    ]";
+    wsHandler::sendMessage(ws_data);
+
+    //BUY
+    request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
+
+    ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
                           "        {\n"
                           "        \"from\": \""+ buyerAddress + "\",\n"
@@ -878,26 +902,9 @@ void Transactions::process_PendingTransactions(){
                                                                                    "        } \n"
                                                                                    // "    \"latest\"\n"
                                                                                    "    ]";
-    //wsHandler::sendMessage(ws_data);
-
-    //SELL
-    request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
+    wsHandler::sendMessage(ws_data);
 
 
-     ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
-                          "\t\"params\":[\n"
-                          "        {\n"
-                          "        \"from\": \"" + sellerAddress + "\",\n"
-                          "        \"to\": \""+ Config::server.h3_addr + "\",\n"
-                          +gasParams+
-                          "        \"type\": \""+ tx.type + "\",\n"
-                          "        \"nonce\": \"""0x"+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
-
-                                                            "\"data\": \""+request+"\"\n"
-                                                                                   "        } \n"
-                                                                                   // "    \"latest\"\n"
-                                                                                   "    ]";
-   //wsHandler::sendMessage(ws_data);
 
 
 

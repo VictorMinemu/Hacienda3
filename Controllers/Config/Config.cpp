@@ -44,6 +44,8 @@ void Config::StartupConfig()
     preparedServer.polygonscanApiKey = document["polygonscanApiKey"].GetString();
     preparedServer.quickswapSmartContractAddress = document["quickswapSmartContractAddress"].GetString();
     preparedServer.sushiswapSmartContractAddress = document["sushiswapSmartContractAddress"].GetString();
+
+    preparedServer.gasMultiplier = document["gasMultiplier"].GetFloat();
     preparedServer.gasLimit = document["gasLimit"].GetDouble();
     preparedServer.gasLimitMinimum = document["gasLimitMinimum"].GetDouble();
     preparedServer.maxGasPriceGwei = document["maxGasPriceGwei"].GetDouble();

@@ -33,6 +33,7 @@ struct Server {
     addr quickswapSmartContractAddress;
     addr sushiswapSmartContractAddress;
 
+    float gasMultiplier;
     double gasLimit;
     double gasLimitMinimum;
     double gasLimitMaximum;
