@@ -764,7 +764,10 @@ void Transactions::process_PendingTransactions(){
     victim_slippage = 1 - victim_slippage; // get the actual slippage.
 
     //Avoid too much slippage.
-    if(victim_slippage >= 0.15 || victim_slippage <= 0) return;
+    if(victim_slippage >= 0.15 || victim_slippage <= 0){
+        std::cout << "Too much slippage: " << victim_slippage << std::endl;
+        return;
+    }
 
     //return (pair.reserve0*maxSlipagge / ((BigDecimal(1)-maxSlipagge) * (BigDecimal(1)- this->fee)));
     mpf_class max_entry(ordered_pair_data.reserve_token0*victim_slippage);
@@ -876,7 +879,7 @@ void Transactions::process_PendingTransactions(){
 
     //SELL
     std::string request = "0x6eff13e7"+Config::server.server_id+prepared_from_address+false_abi+og_token_inicial+"00000000000000000000000000000000000000000000000000000000000000a0"+array_size_abi+attack_path_sell;
-
+    Wallet::walletMap[sellerAddress].busy = true;
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
               "\t\"params\":[\n"
@@ -892,6 +895,7 @@ void Transactions::process_PendingTransactions(){
                                                                                                                                                       // "    \"latest\"\n"
                                                                                                                                                       "    ]";
     wsHandler::sendMessage(ws_data);
+
 
     //BUY og_token_inicial
     request = "0x4b8ce765"+Config::server.server_id+prepared_from_address+og_token_inicial+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+array_size_abi+attack_path_buy;
@@ -915,7 +919,7 @@ void Transactions::process_PendingTransactions(){
 
     for(int i = 0; i < total_extra_sells; i++){
         Wallet::walletMap[sellerAddress].UpdateNonces();
-        std::this_thread::sleep_until(system_clock::now() + milliseconds (Config::server.delay_extra_sells));
+        std::this_thread::sleep_until(system_clock::now() + microseconds (Config::server.delay_extra_sells));
 
         std::string& bool_abi = false_abi;
         if( (i+1) == total_extra_sells){
@@ -941,6 +945,8 @@ void Transactions::process_PendingTransactions(){
         wsHandler::sendMessage(ws_data);
 
     }
+
+    Wallet::walletMap[sellerAddress].busy = false;
 
 
     //Wait and send the other sells
