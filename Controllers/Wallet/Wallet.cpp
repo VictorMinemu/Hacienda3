@@ -18,7 +18,8 @@ void Wallet::FetchNonces() {
     }
      **/
 
-    std::cout << "About to fetch nonces for Wallet: " << this->address << std::endl;
+    if (!Wallet::NonceThreadRunning)
+        std::cout << "About to fetch nonces for Wallet: " << this->address << std::endl;
 
     std::string payload = "{"
 
