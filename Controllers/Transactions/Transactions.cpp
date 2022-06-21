@@ -265,6 +265,9 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+    if (tx.to == "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
+        return;
+
     //if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
 
     // Check last_tx_time availability
@@ -416,7 +419,7 @@ void Transactions::process_PendingTransactions(){
 bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data, mpz_class& optimal_input){
     std::string processed_path;
     for(std::string& token : full_path){
-        processed_path =processed_path + StringConverter::prepareAddres(token);
+        processed_path += StringConverter::prepareAddres(token);
     }
 
     //Check the gas and prepare it.
@@ -449,7 +452,8 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
 
     if ( !(tx.gas != "" && tx.gas.empty()) ){
-        gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
+        gasParams += "        \"gas\": \"""0x7a120""\",\n"; // 500K
+        //gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
     }
 
 
