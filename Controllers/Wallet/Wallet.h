@@ -18,6 +18,8 @@
 #include "../Config/Config.h"
 
 using namespace rapidjson;
+using namespace std::chrono;
+using namespace std::chrono_literals;
 
 
 class Wallet {
@@ -33,6 +35,7 @@ public:
 
     bool nonceFetched = false;
     static bool seedDone;
+    static bool NonceThreadRunning;
 
     std::vector<std::string> pending_transactions;
     //Functions:
@@ -49,6 +52,7 @@ public:
    void FetchNonces();
    void UpdateNonces();
    static void CallUpdateNonces();
+   static void CallUpdateNoncesThreaded();
 
    Wallet(std::string address);
    Wallet(); // dont use just for accessing the walletMap

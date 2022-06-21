@@ -8,12 +8,15 @@
 std::unordered_map<std::string, mpz_class> Wallet::base_tokens;
 std::map<std::string, Wallet> Wallet::walletMap;
 bool Wallet::seedDone = false;
+bool Wallet::NonceThreadRunning = false;
 
 void Wallet::FetchNonces() {
+    /*
     if (this->nonceFetched) {
         std::cout << "Nonce already fetched for Wallet: " << this->address  << std::endl;
         return;
     }
+     **/
 
     std::cout << "About to fetch nonces for Wallet: " << this->address << std::endl;
 
@@ -108,6 +111,34 @@ void Wallet::CallUpdateNonces() {
         Wallet::walletMap[wallet.address] = wallet;
     }
 }
+
+void Wallet::CallUpdateNoncesThreaded() {
+
+    if (Wallet::NonceThreadRunning)
+        return;
+
+    NonceThreadRunning = true;
+
+    while (NonceThreadRunning) {
+        for (auto& [key, wallet] : Wallet::walletMap)
+        {
+            Wallet& walletObj = wallet;
+
+            if (walletObj.busy)
+                continue;
+
+            walletObj.FetchNonces();
+
+            // Make sure
+            wallet = walletObj;
+            Wallet::walletMap[wallet.address] = wallet;
+        }
+
+        std::this_thread::sleep_until(system_clock::now() + seconds(2));
+    }
+}
+
+
 
 Wallet::Wallet(std::string address) {
     this->address = address;
