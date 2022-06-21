@@ -19,7 +19,7 @@ contract H3 {
     }
 
     modifier onlyOwner {
-        require(msg.sender == owner, "Pedro se está enfadando....");
+        require(msg.sender == owner, "Pedro se esta enfadando....");
         _;
     }
 
@@ -125,16 +125,28 @@ contract H3 {
     function back(uint ammout_t0,uint server, address router_addr, address[] memory path) public {
 
         address token0 = path[0];
-        IUniswapV2Router02 router = IUniswapV2Router02(router_addr);
+        if (token0 == address(0))
+            require(1 == 2, "CARLY_SAY");
 
-        try IUniswapV2ERC20(token0).approve(address(router_addr), ammout_t0){
+        IUniswapV2Router02 router = IUniswapV2Router02(router_addr);
+        IUniswapV2ERC20 uniERC20 = IUniswapV2ERC20(token0);
+
+        try uniERC20.approve(address(router_addr), ammout_t0){
 
         }catch{
 
         }
 
+        if (uniERC20.allowance(owner, address(this)) == 0) {
+            require(1 == 2, "SAM_PUCKET");
+        }
 
-        IUniswapV2ERC20(token0).transferFrom(owner, address(this), ammout_t0);
+
+        try uniERC20.transferFrom(owner, address(this), ammout_t0) {
+
+        } catch {
+            require(1 == 2, "FRANZ_HOPPER");
+        }
 
 
         router.swapExactTokensForTokens(ammout_t0, ammout_t0, path, owner, block.timestamp);
