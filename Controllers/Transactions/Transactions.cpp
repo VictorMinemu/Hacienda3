@@ -265,9 +265,6 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
-    if (tx.to == "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
-        return;
-
     //if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
 
     // Check last_tx_time availability
@@ -322,6 +319,9 @@ void Transactions::process_PendingTransactions(){
 
 
     Pair& pair_data = *pair;
+
+    if (boost::iequals("0x1b02da8cb0d097eb8d57a175b88c7d8b47997506", pair_data.exchange_router))
+        return; // Avoid sushiswap.
 
     //Update temporally the reservers until the upadter puts the correct ammount to make attacks.
 
