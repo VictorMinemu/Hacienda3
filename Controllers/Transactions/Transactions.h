@@ -45,7 +45,7 @@ public:
 
     void process_PendingTransactions_old();
     static void process_PendingTransactions_NEW();
-    static void sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data);
+    static bool sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data, mpz_class& optimal_input);
 
 private:
     static void SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr);

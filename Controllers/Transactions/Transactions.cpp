@@ -251,7 +251,7 @@ void Transactions::process_PendingTransactions_old(){
 
 }
 
-void Transactions::process_PendingTransactions_NEW(){
+void Transactions::process_PendingTransactions(){
     Transaction tx;
 
 
@@ -374,25 +374,46 @@ void Transactions::process_PendingTransactions_NEW(){
 
             if(Ea != 0 && Eb != 0 && Ea < Eb){
 
-                sendTX_back(tx, full_path, pair_data);
-                mpf_class profit(Eb/(Ea*1.0f));
+
+
+                mpf_class sqr_todo(Ea*Eb*(1-tx_fee));
+                mpf_class result_sqr;
+
+                mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
+
+                mpf_class optimal_ammount_d((result_sqr-Ea)/(1-tx_fee));
+                mpz_class optimal_ammount(optimal_ammount_d);
+
+                if(!(optimal_ammount >0)) continue;
+                Wallet::walletMap[Config::server.backrun_addr].busy = true;
+
+                if(!sendTX_back(tx, full_path, pair_data, optimal_ammount))return;
+
+
+
+
 
                 auto stop = std::chrono::high_resolution_clock::now();
                 auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+
+                mpf_class profit(Eb/(Ea*1.0f));
                 std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
+                std::cout << "Ammount: " << optimal_ammount << std::endl;
                 std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
                 std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
 
                 SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-                break;//TEMP
+
             }
 
         }
+
+        Wallet::walletMap[Config::server.backrun_addr].busy = false;
     }
 
 }
 
-void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data){
+bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data, mpz_class& optimal_input){
     std::string processed_path;
     for(std::string& token : full_path){
         processed_path =processed_path + StringConverter::prepareAddres(token);
@@ -411,7 +432,7 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
 
-        if (Gas::CheckGas(tx.gasPrice, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
+        if (Gas::CheckGas(tx.gasPrice, tx)) return false;//Check if the transactions gas is superior to the actual promedium gas price.
     }
 
     if(isType0x2){
@@ -423,7 +444,7 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
         }
 
-        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return;//Check if the transactions gas is superior to the actual promedium gas price.
+        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return false;//Check if the transactions gas is superior to the actual promedium gas price.
     }
 
 
@@ -435,7 +456,7 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
 
     //Calc ammout TEMP
-    mpf_class input_ammout(3);
+    mpf_class input_ammout(1);
     mpz_class pow_decimals;
     int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
 
@@ -443,6 +464,12 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     input_ammout = input_ammout*pow_decimals;
 
     mpz_class tokenInicial_ammout(input_ammout);
+
+    if(tokenInicial_ammout > optimal_input){
+        tokenInicial_ammout = optimal_input;
+        //TEMP avoid transactions with too low entry ammount.
+        return false;
+    }
 
     std::string hexAmmount0 = tokenInicial_ammout.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
@@ -474,15 +501,19 @@ void Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                                                                                         "        } \n"
                                                                                         // "    \"latest\"\n"
                                                                                         "    ]";
-    wsHandler::sendMessage(ws_data);
+   wsHandler::sendMessage(ws_data);
     last_tx_time = system_clock::now();
 
-    Wallet::CallUpdateNonces();
+    Wallet::walletMap[buyerAddress].UpdateNonces();
+
+    //Wallet::CallUpdateNonces();
+
+    return true;
 }
 
 
 
-void Transactions::process_PendingTransactions(){
+void Transactions::process_PendingTransactions_NEW(){
     Transaction tx;
     float tx_fee = 0.003;
 
