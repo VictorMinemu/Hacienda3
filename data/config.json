@@ -1,6 +1,8 @@
 {
   "backrun_addr": "0x673c3a65fB93ebB12180160c0192d4a45426B16c",
-  "h3_addr": "0x7Bde0dC4BB875Ca6F5E2f78FC3FD40Eff42568dF",
+  "extra_sells": 2,
+  "delay_extra_sells": 1,
+  "h3_addr": "0xe3795E820f0e60849b21c190b02e3F2f3637F43e",
   "token_ammout_debug": 0.1,
   "server_id": "0000000000000000000000000000000000000000000000000000000000000001",
   "config_name": "websocket",

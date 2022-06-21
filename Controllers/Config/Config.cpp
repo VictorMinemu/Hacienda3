@@ -31,6 +31,8 @@ void Config::StartupConfig()
 
     Server preparedServer;
     preparedServer.config_name = document["config_name"].GetString();
+    preparedServer.extra_sells = document["extra_sells"].GetInt();
+    preparedServer.delay_extra_sells = document["delay_extra_sells"].GetInt();
     preparedServer.backrun_addr = document["backrun_addr"].GetString();
     preparedServer.h3_addr = document["h3_addr"].GetString();
     preparedServer.server_id = document["server_id"].GetString();

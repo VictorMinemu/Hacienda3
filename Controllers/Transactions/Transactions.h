@@ -23,6 +23,8 @@
 #include "../Http/Http.h"
 
 using namespace rapidjson;
+using namespace std::chrono;
+using namespace std::chrono_literals;
 
 
 class Transactions {

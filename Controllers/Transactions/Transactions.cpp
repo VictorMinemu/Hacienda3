@@ -12,6 +12,8 @@ time_point last_tx_time = system_clock::now();
 
 std::string WebhookUrl = "https://discord.com/api/webhooks/986962193163636746/rleGqeZ4XRwYkRwMgJxx6DNsAl4-2nNpvjYo4imljqE9gxu_libOJbScOOuB8z7V95-u";
 
+std::string true_abi = "0000000000000000000000000000000000000000000000000000000000000001";
+std::string false_abi = "0000000000000000000000000000000000000000000000000000000000000000";
 //TRANS DATA:
 //{"jsonrpc":"2.0","method":"eth_subscription","params":{"subscription":"0xb66bf587c9f5fa593756a606ce2fd063","result":{"blockHash":null,"blockNumber":null,"from":"0xbd42e4aca6c3f08ac8860c8884c35d6d3cc8344d","gas":"0x103b4","gasPrice":null,"maxFeePerGas":"0x6fc23ae4e","maxPriorityFeePerGas":"0x6fc23ac00","hash":"0xcf9bc0e5312af1907e2e52e6b1d8ba50018eaf33f2ae9082053fb57cbff176ed","input":"0xc21aa00e000000000000000000000000d50d167dd35d256e19e2fb76d6b9bf9f4c571a3e00000000000000000000000000000000000000000000000000000000000cebb3","nonce":"0x6ed","to":"0x226004a7c4cce2f8649efb936b32782a6b9665af","transactionIndex":null,"value":"0x0","type":"0x2","accessList":[],"chainId":"0x89","v":"0x0","r":"0x78ac4ec8a7d54e92d9081d0bdb34bdda83506624d9e1ce3a23cc345b65d54bf0","s":"0x345beca34a294ca8c40e0ed0e4cfb32fcd2ed0ef286c4e18c796f50ecc278081"}}}
 
@@ -524,8 +526,10 @@ void Transactions::process_PendingTransactions(){
 
     mpz_class ammout_tInitial(PolyHex::ToDecimal(splited_data[0]));
 
+
     //If the token initial is not oe of ourr wallet then we see if we can directly buy it with one of the tokens we have.
     std::string starting_token = "0x"+splited_data[6].substr(24, 40);
+    std::string& og_token_inicial = splited_data[6];
 
 
     bool buy_tokenInitial = false;
@@ -864,11 +868,14 @@ void Transactions::process_PendingTransactions(){
 
     array_size_abi = std::string(64-array_size_abi.length(), '0') + array_size_abi;
 
+    std::string prepared_from_address = StringConverter::prepareAddres(tx.from);
+
+
     std::string& buyerAddress = Config::server.backrun_addr;
     std::string sellerAddress = "0xac572Fdb3FcB6B567DF7ba6AeF3EAa87BF826332";
 
     //SELL
-    std::string request = "0x34c356790000000000000000000000000000000000000000000000000000000000000020"+array_size_abi+attack_path_sell;
+    std::string request = "0x6eff13e7"+Config::server.server_id+prepared_from_address+false_abi+og_token_inicial+"00000000000000000000000000000000000000000000000000000000000000a0"+array_size_abi+attack_path_sell;
 
 
     std::string ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
@@ -886,8 +893,8 @@ void Transactions::process_PendingTransactions(){
                                                                                                                                                       "    ]";
     wsHandler::sendMessage(ws_data);
 
-    //BUY
-    request = "0x8998e815"+hexAmmount0+"0000000000000000000000000000000000000000000000000000000000000040"+array_size_abi+attack_path_buy;
+    //BUY og_token_inicial
+    request = "0x4b8ce765"+Config::server.server_id+prepared_from_address+og_token_inicial+hexAmmount0+"00000000000000000000000000000000000000000000000000000000000000a0"+array_size_abi+attack_path_buy;
 
     ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
                           "\t\"params\":[\n"
@@ -904,8 +911,39 @@ void Transactions::process_PendingTransactions(){
                                                                                    "    ]";
     wsHandler::sendMessage(ws_data);
 
+    int& total_extra_sells = Config::server.extra_sells;
+
+    for(int i = 0; i < total_extra_sells; i++){
+        Wallet::walletMap[sellerAddress].UpdateNonces();
+        std::this_thread::sleep_until(system_clock::now() + milliseconds (Config::server.delay_extra_sells));
+
+        std::string& bool_abi = false_abi;
+        if( (i+1) == total_extra_sells){
+            bool_abi = true_abi;
+        }
+
+        request = "0x6eff13e7"+Config::server.server_id+prepared_from_address+bool_abi+og_token_inicial+"00000000000000000000000000000000000000000000000000000000000000a0"+array_size_abi+attack_path_sell;
 
 
+        ws_data = "\t\"method\":\"eth_sendTransaction\",\n"
+                              "\t\"params\":[\n"
+                              "        {\n"
+                              "        \"from\": \"" + sellerAddress + "\",\n"
+                                                                       "        \"to\": \""+ Config::server.h3_addr + "\",\n"
+                              +gasParams+
+                              "        \"type\": \""+ tx.type + "\",\n"
+                                                                "        \"nonce\": \"""0x"+ Wallet::walletMap[sellerAddress].next_nonce_hex + "\",\n"
+
+                                                                                                                                               "\"data\": \""+request+"\"\n"
+                                                                                                                                                                      "        } \n"
+                                                                                                                                                                      // "    \"latest\"\n"
+                                                                                                                                                                      "    ]";
+        wsHandler::sendMessage(ws_data);
+
+    }
+
+
+    //Wait and send the other sells
 
 
 

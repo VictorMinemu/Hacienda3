@@ -12,6 +12,8 @@ contract H3 {
     address payable public owner;
     address[] autorized_addr;
 
+    mapping(address => mapping(address => uint)) public tx_log;
+
     constructor() public {
         owner = payable(msg.sender);
     }
@@ -57,7 +59,9 @@ contract H3 {
         return (keccak256(abi.encodePacked((a))) == keccak256(abi.encodePacked((b))));
     }
 
-    function buy_h(uint ammout_t0, address[] memory path) onlyOwner public {
+    function buy_h(uint server, address og, address token_initial, uint ammout_t0, address[] memory path) onlyOwner public {
+
+        require(writeTxLog(og, token_initial) != 0, "VNB");
 
         address token0 = path[0];
         IUniswapV2Router02 router = IUniswapV2Router02(QuickswapRouterAddr);
@@ -94,7 +98,16 @@ contract H3 {
     }
 
 
-    function sell_(address[] memory path) public {
+    function sell_(uint server, address og, bool force, address token_initial, address[] memory path) public {
+
+        uint prev_balance = getBalance(og, token_initial);
+        uint actual_balance = IUniswapV2ERC20(token_initial).balanceOf(og);
+
+        if(prev_balance == actual_balance){
+            if(!force){
+                require(1 == 2, "PIW");
+            }
+        }
 
         address token0 = path[0];
         IUniswapV2Router02 router = IUniswapV2Router02(QuickswapRouterAddr);
@@ -125,5 +138,15 @@ contract H3 {
 
 
         router.swapExactTokensForTokens(ammout_t0, ammout_t0, path, owner, block.timestamp);
+    }
+
+    function getBalance(address og, address token_initial) public view returns(uint) {
+        return tx_log[og][token_initial];
+    }
+
+    function writeTxLog(address og, address token_initial) public returns(uint){
+        uint balance_ti = IUniswapV2ERC20(token_initial).balanceOf(og);
+        tx_log[og][token_initial] = balance_ti;
+        return balance_ti;
     }
 }

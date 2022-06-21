@@ -17,6 +17,8 @@ typedef std::string addr;
 struct Server {
 
     std::string config_name;
+    int extra_sells;
+    int delay_extra_sells;
     addr backrun_addr;
     addr h3_addr;
     std::string server_id;
