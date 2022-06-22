@@ -1146,7 +1146,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     PI_stream << PI;
 
     //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + mms + "\\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + std::to_string(mms) + " microseconds" + "\\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
