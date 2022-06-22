@@ -23,34 +23,37 @@ const double token_ammout_debug = Config::server.token_ammout_debug;
 void Transactions::handleWS_PendingTransactions(Value& data){
 
 
-    Value& result = data["params"]["result"];
-    Transaction tx;
+    try {
+        Value &result = data["params"]["result"];
+        Transaction tx;
 
-    tx.hash = result["hash"].GetString();
-    tx.from = result["from"].GetString();
-    Value& to = result["to"];
-    if (to.GetType() != 5) return;
+        tx.hash = result["hash"].GetString();
+        tx.from = result["from"].GetString();
+        Value &to = result["to"];
+        if (to.GetType() != 5) return;
 
 
-    tx.to = to.GetString();
+        tx.to = to.GetString();
 
-    tx.value = result["value"].GetString();
-    tx.input = result["input"].GetString();
-    tx.type = result["type"].GetString();
-    tx.gas = result["gas"].GetString();
+        tx.value = result["value"].GetString();
+        tx.input = result["input"].GetString();
+        tx.type = result["type"].GetString();
+        tx.gas = result["gas"].GetString();
 
-    Value& gasPrice = result["gasPrice"];
-    if(gasPrice.GetType() != 5){ //5: string
-        tx.maxFeePerGas = result["maxFeePerGas"].GetString();
-        tx.maxPriorityFeePerGas = result["maxPriorityFeePerGas"].GetString();
-    }else{
-        tx.gasPrice = result["gasPrice"].GetString();
+        Value &gasPrice = result["gasPrice"];
+        if (gasPrice.GetType() != 5) { //5: string
+            tx.maxFeePerGas = result["maxFeePerGas"].GetString();
+            tx.maxPriorityFeePerGas = result["maxPriorityFeePerGas"].GetString();
+        } else {
+            tx.gasPrice = result["gasPrice"].GetString();
+        }
+
+        Transactions::pending_transactions.push(tx);
+
     }
-
-    Transactions::pending_transactions.push(tx);
-
-
-
+    catch (exception& ex) {
+        std::cout << std::endl << "Excepción producida   =>   " << ex.what() << std::endl;
+    }
 }
 
 
@@ -123,6 +126,11 @@ void Transactions::process_PendingTransactions_old(){
 
 
     Pair& pair_data = *pair;
+
+    if(Config::addrBlacklist.contains(pair_data.pair_addr)) {
+        std::cout << "(Debug) Scam token attempt: " << pair->pair_addr << std::endl;
+        return;
+    }
 
     mpz_class reservesT1 = pair_data.reserve_token1;
 
@@ -320,6 +328,11 @@ void Transactions::process_PendingTransactions(){
 
     Pair& pair_data = *pair;
 
+    if(Config::addrBlacklist.contains(pair_data.pair_addr)) {
+        std::cout << "(Debug) Scam token attempt: " << pair->pair_addr << std::endl;
+        return;
+    }
+
     if ("0x1b02da8cb0d097eb8d57a175b88c7d8b47997506" == pair_data.exchange_router)
         return; // Avoid sushiswap.
 
@@ -505,7 +518,7 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                                                                                         "        } \n"
                                                                                         // "    \"latest\"\n"
                                                                                         "    ]";
-   wsHandler::sendMessage(ws_data);
+    wsHandler::sendMessage(ws_data);
     last_tx_time = system_clock::now();
 
     Wallet::walletMap[buyerAddress].UpdateNonces();
