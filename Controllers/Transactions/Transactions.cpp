@@ -253,7 +253,7 @@ void Transactions::process_PendingTransactions_old(){
     //END.
 
     last_tx_time = system_clock::now();
-    SendDiscordMessage(tx, PI, pair_data.pair_addr);
+    SendDiscordMessage(tx, PI, pair_data.pair_addr, 0);
 
 }
 
@@ -502,14 +502,16 @@ void Transactions::process_PendingTransactions(){
 
             auto stop = std::chrono::high_resolution_clock::now();
             auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+            int count = duration.count();
+
             //mpf_class profit(Eb/(Ea*1.0f));
             //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
             //std::cout << "Ammount: " << optimal_ammount << std::endl;
             std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
-            std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
+            std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
 
            // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-            SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr);
+            SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr, count);
             std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
         }
 
@@ -1129,13 +1131,13 @@ void Transactions::process_PendingTransactions_NEW(){
 
 
     last_tx_time = system_clock::now();
-    SendDiscordMessage(tx, PI, ordered_pair_data.pair_addr);
+    SendDiscordMessage(tx, PI, ordered_pair_data.pair_addr, 0);
     Wallet::CallUpdateNonces();
 
     std::cout << std::endl << std::endl;
 }
 
-void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr) {
+void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr, int mms) {
 
     if (Config::server.server_id != "0000000000000000000000000000000000000000000000000000000000000001") // Only server one sends this.
         return;
@@ -1144,7 +1146,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     PI_stream << PI;
 
     //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: TEST \\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + mms + "\\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
