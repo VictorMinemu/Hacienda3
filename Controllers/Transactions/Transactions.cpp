@@ -365,11 +365,10 @@ void Transactions::process_PendingTransactions(){
                 sell_path.swap_path.push_back(buy_path.swap_path[0]);//Add the initial token so we finish the swap with the same token that we started.
             }
 
-            std::vector<std::string> full_path;
+            std::vector<std::string> full_path = buy_path.swap_path;
             //Concatenate the buy path and the sell path to get the final path.
-            auto f_p_e = full_path.end();
-            full_path.insert(f_p_e, buy_path.swap_path.begin(), buy_path.swap_path.end());
-            full_path.insert(f_p_e, sell_path.swap_path.begin(), sell_path.swap_path.end());
+            //full_path.insert(full_path.end(), buy_path.swap_path.begin(), buy_path.swap_path.end());
+            full_path.insert(full_path.end(), sell_path.swap_path.begin(), sell_path.swap_path.end());
 
             //Make an array of the desired paths.
             std::vector<Pair*> pairs_path;
@@ -406,7 +405,7 @@ void Transactions::process_PendingTransactions(){
                 if(!(optimal_ammount >0)) continue;
                 Wallet::walletMap[Config::server.backrun_addr].busy = true;
 
-                if(!sendTX_back(tx, full_path, pair_data, optimal_ammount))return;
+                if(!sendTX_back(tx, full_path, pair_data, optimal_ammount)) continue;
 
 
 
@@ -529,6 +528,7 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                                                                                         // "    \"latest\"\n"
                                                                                         "    ]";
     wsHandler::sendMessage(ws_data);
+    last_tx_time = system_clock::now();
 
     Wallet::walletMap[buyerAddress].UpdateNonces();
 
