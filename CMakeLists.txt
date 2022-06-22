@@ -131,10 +131,10 @@ elseif(CMAKE_HOST_UNIX)
 
 
     ## OpenSSL
-    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/include)
-    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib)
+    INCLUDE_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.4/include)
+    LINK_DIRECTORIES(/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.4/lib)
 
-    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.3/lib/*.so")
+    file(GLOB LIBRARIES "/home/linuxbrew/.linuxbrew/Cellar/openssl@3/3.0.4/lib/*.so")
     message("LIBRARIES = ${LIBRARIES}")
 
     TARGET_LINK_LIBRARIES(Hacienda3 ${LIBRARIES})
