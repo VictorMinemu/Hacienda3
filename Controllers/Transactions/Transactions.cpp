@@ -454,6 +454,8 @@ void Transactions::process_PendingTransactions(){
 
 
                 mpf_class sqr_todo(Ea*Eb*(1-tx_fee));
+
+                if (sqr_todo <= 0) return;
                 mpf_class result_sqr;
 
                 mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
