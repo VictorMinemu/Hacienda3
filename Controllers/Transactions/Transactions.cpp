@@ -275,13 +275,18 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+    if (Wallet::walletMap[Config::server.backrun_addr].busy) // exit when busy (inside the 30s delay)
+        return;
+
     //if(tx.from == "0xd95a366a2c887033ba71743c6342e2df470e9db9") return; //Blacklist temp
 
+    /* Deshabilitado (mirar arriba)
     // Check last_tx_time availability
-    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 30)
             >
             (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
         return;
+        */
 
     if(Config::addrBlacklist.contains(tx.from)) return;
 
@@ -491,6 +496,7 @@ void Transactions::process_PendingTransactions(){
 
            // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
             SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr);
+            std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
         }
 
         Wallet::walletMap[Config::server.backrun_addr].busy = false;
@@ -542,7 +548,7 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
 
     //Calc ammout TEMP
-    mpf_class input_ammout(1);
+    mpf_class input_ammout(Config::server.token_ammout_debug);
     mpz_class pow_decimals;
     int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
 
@@ -894,7 +900,7 @@ void Transactions::process_PendingTransactions_NEW(){
 
 
 
-    mpf_class input_ammout(5);
+    mpf_class input_ammout(20);
     mpz_class pow_decimals;
     if(decimals_tI == 0){//In case we have token0 in our wallet then the first loop it will not execute and we have to assign the number of decimals.
         decimals_tI = ordered_pair_data.decimals_token0;
