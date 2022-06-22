@@ -359,11 +359,11 @@ void Transactions::process_PendingTransactions(){
     mpf_class price_tf_ti(1);
     mpz_class ammount_token0_victim;
     if(splited_data.size() == 8){
-        ammount_token0_victim = mpz_class(PolyHex::ToDecimal(splited_data[0]));
+        ammount_token0_victim = ammout_tInitial;
     }else{
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
-        mpz_class starting_ammout(PolyHex::ToDecimal(splited_data[0]));
+        mpz_class starting_ammout(ammout_tInitial);
         for(int i = 7; i < (splited_data.size()-1); i++){ //We don't want to calc the last ammount.
             std::string token0 = "0x"+splited_data[i-1].substr(24, 40);
             std::string token1 = "0x"+splited_data[i].substr(24, 40);
@@ -410,7 +410,7 @@ void Transactions::process_PendingTransactions(){
         reserve_token0 += ammout_tFinal*price;
         reserve_token1 -= ammout_tFinal; //This is exact because we know that the method is exact ammout out.
     }else{
-        reserve_token0 += ammount_token0_victim; //This is exact because we know that the method is exact ammout out.
+        reserve_token0 += ammount_token0_victim; //This is exact because we know that the method is exact ammout in.
         mpf_class price(reserve_token1/reserve_token0);
         reserve_token1 += ammount_token0_victim*price;
 
