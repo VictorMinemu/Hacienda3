@@ -402,6 +402,20 @@ void Transactions::process_PendingTransactions(){
 
     }
 
+    //Update the reserves using the diferent swap methods signature because on one metod the exact amount is token 0 and in the other the exact ammoutn is token1.
+    if(method_signature == "8803dbee"){ //swapTokensForExactTokens(uint256 amountOut,uint256 amountInMax,address[] path,address to,uint256 deadline )
+        //reserve_token0 += ammount_token0_victim; //This is not exact because here we know the maximum input ammout but not the correct one so we must calculate the aprox ammount that is going to pay.
+
+        mpf_class price(reserve_token0/reserve_token1);
+        reserve_token0 += ammout_tFinal*price;
+        reserve_token1 -= ammout_tFinal; //This is exact because we know that the method is exact ammout out.
+    }else{
+        reserve_token0 += ammount_token0_victim; //This is exact because we know that the method is exact ammout out.
+        mpf_class price(reserve_token1/reserve_token0);
+        reserve_token1 += ammount_token0_victim*price;
+
+        //reserve_token1 -= ammout_tFinal;  //This is not exact because here we know the maximum input ammout but not the correct one so we must calculate the aprox ammount that is going to pay.
+    }
     reserve_token0 += ammount_token0_victim;
     reserve_token1 -= ammout_tFinal;
 
@@ -549,25 +563,26 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
     //Calc ammout TEMP
     mpf_class input_ammout(Config::server.token_ammout_debug);
+    mpf_class base_ammout(1);
     mpz_class pow_decimals;
     int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
 
     mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);//Decimals of the inital token.
     input_ammout = input_ammout*pow_decimals;
+    base_ammout = base_ammout * pow_decimals;
 
     mpz_class tokenInicial_ammout(input_ammout);
 
-    if(optimal_input < tokenInicial_ammout){
+    if(optimal_input < base_ammout){
         //tokenInicial_ammout = optimal_input;
         //TEMP avoid transactions with too low entry ammount.
         return false;
     }
-    else if (optimal_input > tokenInicial_ammout) {
+
+   if (optimal_input < tokenInicial_ammout) {
         tokenInicial_ammout = optimal_input;
     }
 
-    if (tokenInicial_ammout > 30)
-        tokenInicial_ammout = input_ammout; // TEMP demasiado grande (max 30) entonces reset a 20 (config).
 
     std::string hexAmmount0 = tokenInicial_ammout.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
@@ -983,11 +998,11 @@ void Transactions::process_PendingTransactions_NEW(){
         std::reverse(path_temp_sell.begin(),path_temp_sell.end());
 
         for(int i = 0; i < path_temp_buy.size(); i++){
-            attack_path_buy += + path_temp_buy[i];
+            attack_path_buy += path_temp_buy[i];
         }
 
         for(int i = 0; i < path_temp_sell.size(); i++){
-            attack_path_sell += + path_temp_sell[i];
+            attack_path_sell += path_temp_sell[i];
         }
 
 
