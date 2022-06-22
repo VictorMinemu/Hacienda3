@@ -30,6 +30,8 @@ void PairServer::DoDataSeed()
     std::cout << std::endl << "DataSeed done." << std::endl;
 }
 
+
+
 void PairServer::Fetch()
 {
     if (Initialized) {
@@ -151,6 +153,7 @@ void PairServer::Fetch()
             Pair& local_pair = PairData::pairList[pairAddr];
 
             local_pair.paths = pair_file.paths;
+
             local_pair.processed = pair_file.processed;
             local_pair.hasBothPath = pair_file.hasBothPath;
 

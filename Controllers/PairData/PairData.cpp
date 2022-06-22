@@ -193,7 +193,9 @@ void PairData::generatePaths_MT() {
 }
 
 
-
+bool comparePaths(Path path1, Path path2){
+    return path1.hoops < path2.hoops;
+}
 
 void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unordered_map<std::string,Pair>> pairs) {
     for (const auto &[factory, unused]: PairServer::Seed.FactoryToContractMap) {
@@ -236,6 +238,9 @@ void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unorder
 
                 buy_paths = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
                 sell_paths = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
+                std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
 
                 pairObj.paths[pairObj.token1][0].insert(pairObj.paths[pairObj.token1][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
                 pairObj.paths[pairObj.token1][1].insert(pairObj.paths[pairObj.token1][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
@@ -361,6 +366,7 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
             }
 
             if(hoops > max_hoops){
+
                 return paths;
             }
         }

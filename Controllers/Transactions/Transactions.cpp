@@ -57,9 +57,7 @@ void Transactions::handleWS_PendingTransactions(Value& data){
 }
 
 
-bool comparePaths(Path path1, Path path2){
-    return path1.hoops < path2.hoops;
-}
+
 
 void Transactions::process_PendingTransactions_old(){
     Transaction tx;
@@ -150,8 +148,8 @@ void Transactions::process_PendingTransactions_old(){
     std::vector<Path> sell_paths =  pair_data.paths[token0][1];
 
     if(buy_paths.size() > 0 && sell_paths.size() > 0){
-        std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
-        std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
+       // std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
+       // std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
 
 
         std::string t0;
@@ -259,6 +257,10 @@ void Transactions::process_PendingTransactions_old(){
 
 }
 
+
+
+//BACKRUN ATTACK:
+
 void Transactions::process_PendingTransactions(){
     Transaction tx;
 
@@ -338,12 +340,67 @@ void Transactions::process_PendingTransactions(){
         return; // Avoid sushiswap.
 
     //Update temporally the reservers until the upadter puts the correct ammount to make attacks.
-
-    mpz_class reserve_token1 = pair_data.reserve_token1;
+    mpz_class& reserve_token0 = pair_data.reserve_token0;
+    mpz_class& reserve_token1 = pair_data.reserve_token1;
 
     if(token1 != pair_data.token1){
+        reserve_token0 = pair_data.reserve_token1;
         reserve_token1 = pair_data.reserve_token0;
     }
+
+
+    //Here we calculate the ammount of token0 of the last swap in case this is a multi hoop.
+    //bool multi_hoop = false;
+    mpf_class price_tf_ti(1);
+    mpz_class ammount_token0_victim;
+    if(splited_data.size() == 8){
+        ammount_token0_victim = mpz_class(PolyHex::ToDecimal(splited_data[0]));
+    }else{
+        //multi_hoop = true;
+        //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
+        mpz_class starting_ammout(PolyHex::ToDecimal(splited_data[0]));
+        for(int i = 7; i < (splited_data.size()-1); i++){ //We don't want to calc the last ammount.
+            std::string token0 = "0x"+splited_data[i-1].substr(24, 40);
+            std::string token1 = "0x"+splited_data[i].substr(24, 40);
+
+
+            Pair* pair = PairData::getPair[token0][token1][tx.to];
+
+            if(pair == nullptr){
+                //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+                return;
+            }
+
+            Pair& pair_data = *pair;
+
+
+            mpf_class reserves_t0 = pair_data.reserve_token0;
+            mpf_class reserves_t1 = pair_data.reserve_token1;
+
+            if(token1 != pair_data.token1){
+                reserves_t0 = pair_data.reserve_token1;
+                reserves_t1 = pair_data.reserve_token0;
+            }
+
+            mpf_class price_t(reserves_t1/reserves_t0);
+
+            starting_ammout = starting_ammout * price_t;
+            starting_ammout = starting_ammout - (starting_ammout * tx_fee);
+
+            price_tf_ti = price_tf_ti * price_t;
+
+
+
+        }
+
+        ammount_token0_victim = starting_ammout;
+
+    }
+
+    reserve_token0 += ammount_token0_victim;
+    reserve_token1 -= ammout_tFinal;
+
+
 
     //Check for possible arbitrage opportunities.
     auto Pairs = PairData::getPair[token1];
@@ -352,14 +409,16 @@ void Transactions::process_PendingTransactions(){
     std::vector<Path> sell_paths = pair_data.paths[token0][1];
 
     //Sort the path so we attack the shortest path.
-    std::sort(buy_paths.begin(), buy_paths.end(), comparePaths );
-    std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
 
 
-    for(Path& buy_path : buy_paths){
+    for(int i_b = 0; i_b < buy_paths.size(); i_b++){
+        Path& buy_path = buy_paths[i_b];
+    //for(Path& buy_path : buy_paths){
         bool madeTx = false;
 
-        for(Path sell_path : sell_paths){
+        //for(Path sell_path : sell_paths){
+        for(int i_s = 0; i_s < sell_paths.size(); i_s++){
+            Path sell_path = sell_paths[i_s];
 
             if(buy_path.swap_path[0] != sell_path.swap_path.back()){
                 sell_path.swap_path.push_back(buy_path.swap_path[0]);//Add the initial token so we finish the swap with the same token that we started.
@@ -408,21 +467,9 @@ void Transactions::process_PendingTransactions(){
                 if(!sendTX_back(tx, full_path, pair_data, optimal_ammount)) continue;
 
 
-
-
-
-                auto stop = std::chrono::high_resolution_clock::now();
-                auto duration = duration_cast<std::chrono::microseconds>(stop - start);
-
                 madeTx = true;
 
-                mpf_class profit(Eb/(Ea*1.0f));
-                std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
-                std::cout << "Ammount: " << optimal_ammount << std::endl;
-                std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
-                std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
 
-                SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
 
             }
 
@@ -431,6 +478,17 @@ void Transactions::process_PendingTransactions(){
         if (madeTx) {
             last_tx_time = system_clock::now();
             madeTx = false;
+
+            auto stop = std::chrono::high_resolution_clock::now();
+            auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+            //mpf_class profit(Eb/(Ea*1.0f));
+            //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
+            //std::cout << "Ammount: " << optimal_ammount << std::endl;
+            std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
+            std::cout << "Time: " << duration.count() << "mms" << std::endl<<std::endl;
+
+           // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
+            SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr);
         }
 
         Wallet::walletMap[Config::server.backrun_addr].busy = false;
@@ -1056,7 +1114,8 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     std::stringstream PI_stream;
     PI_stream << PI;
 
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
+    //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: TEST \\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
