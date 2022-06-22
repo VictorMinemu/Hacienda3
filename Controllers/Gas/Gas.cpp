@@ -9,7 +9,9 @@ bool Gas::GasTaskRunning;
 bool Gas::OnAGasWave;
 int Gas::GasAttempts;
 
-bool Gas::CheckGas(std::string& gasPriceRaw, Transaction& transaction) {
+bool Gas::CheckGas(std::string& gasPriceRaw_t, Transaction& transaction) {
+
+    std::string gasPriceRaw = gasPriceRaw_t;
 
     mpz_class gasPrice = mpz_class(PolyHex::ToDecimal(gasPriceRaw));
 

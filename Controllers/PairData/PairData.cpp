@@ -530,6 +530,110 @@ void PairData::processWSQueue() {
     PairData::queue_controll.erase(pair_addr);
 }
 
+/*
+std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *> path, double fee) {
+
+    double fee_2 = 1- fee;
+    mpf_class Ea(0);
+    mpf_class Eb(0);
+
+    mpf_class Ra(0);
+    mpf_class Rb(0);
+    mpf_class Rb1(0);
+    mpf_class Rc(0);
+
+    int counter = 0;
+    std::string tokenOut = tokenIN;
+
+
+
+    mpz_class ammount_final(1);
+    mpz_class ammount_final_og;
+    std::string tokenI = tokenIN;
+
+    mpz_class reserve_token0;
+    mpz_class reserve_token1;
+    for(Pair* pair : path){
+
+
+        if(pair->token0 == tokenIN){
+            tokenI = pair->token1;
+            reserve_token0 = pair->token0;
+            reserve_token1 = pair->token1;
+        }else{
+            tokenI = pair->token0;
+            reserve_token0 = pair->token1;
+            reserve_token1 = pair->token0;
+        }
+        if(counter == 0){
+            ammount_final = reserve_token0;
+            ammount_final_og = ammount_final;
+        }
+
+
+        mpf_class price(reserve_token1/reserve_token0);
+        ammount_final *= price;
+        ammount_final -= ammount_final * fee;
+
+        /*
+        if(counter == 0){
+            if(tokenIN == pair->token0){
+                tokenOut = pair->token1;
+            }else{
+                tokenOut = pair->token0;
+            }
+        }else if (counter == 1){
+            Ra = path[0]->reserve_token0;
+            Rb = path[0]->reserve_token1;
+            if(tokenIN == path[0]->token1){
+                std::swap(Ra,Rb);
+            }
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+            if(tokenOut == pair->token1){
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            }else{
+                tokenOut = pair->token1;
+            }
+
+            Ea = Ra*Rb1/(Rb1+(fee_2*Rb));
+            Eb = (fee*Rb*Rc)/(Rb1+fee_2*Rb);
+        }else{
+            Ra = Ea;
+            Rb = Eb;
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+
+            //Comprovamso si el token saliente del anterior swap si es nuestro token1 o 0 para poner los datos en ordern.
+            if(tokenOut == pair->token1){
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            }else{
+                tokenOut = pair->token1;
+            }
+
+            Ea = Ra*Rb1/(Rb1+(fee_2*Rb));
+            Eb = (fee*Rb*Rc)/(Rb1+fee_2*Rb);
+
+        }
+
+
+
+
+        counter++;
+
+
+
+    }
+
+
+    return {ammount_final_og, ammount_final};
+}
+
+*/
+
+
 std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *> path, double fee) {
 
     fee = 1- fee;
@@ -592,4 +696,5 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
 
     return {Ea, Eb};
 }
+
 

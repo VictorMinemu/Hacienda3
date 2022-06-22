@@ -354,17 +354,25 @@ void Transactions::process_PendingTransactions(){
     }
 
 
+/*
+    if(method_signature == "8803dbee"){ //swapTokensForExactTokens(uint256 amountOut,uint256 amountInMax,address[] path,address to,uint256 deadline )
+        //reserve_token0 += ammount_token0_victim; //This is not exact because here we know the maximum input ammout but not the correct one so we must calculate the aprox ammount that is going to pay.
+
+        mpf_class price(reserve_token0/reserve_token1);
+        reserve_token0 += ammout_tFinal*price;
+        reserve_token1 -= ammout_tFinal; //This is exact because we know that the method is exact ammout out.
+    }
+    */
+
     //Here we calculate the ammount of token0 of the last swap in case this is a multi hoop.
     //bool multi_hoop = false;
     mpf_class price_tf_ti(1);
     mpz_class ammount_token0_victim;
-    if(splited_data.size() == 8){
-        ammount_token0_victim = ammout_tInitial;
-    }else{
+
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
         mpz_class starting_ammout(ammout_tInitial);
-        for(int i = 7; i < (splited_data.size()-1); i++){ //We don't want to calc the last ammount.
+        for(int i = 7; i < (splited_data.size()); i++){ //Walk throw all the swaps and find arbitrage oportunities.
             std::string token0 = "0x"+splited_data[i-1].substr(24, 40);
             std::string token1 = "0x"+splited_data[i].substr(24, 40);
 
@@ -379,8 +387,8 @@ void Transactions::process_PendingTransactions(){
             Pair& pair_data = *pair;
 
 
-            mpf_class reserves_t0 = pair_data.reserve_token0;
-            mpf_class reserves_t1 = pair_data.reserve_token1;
+            mpz_class& reserves_t0 = pair_data.reserve_token0;
+            mpz_class& reserves_t1 = pair_data.reserve_token1;
 
             if(token1 != pair_data.token1){
                 reserves_t0 = pair_data.reserve_token1;
@@ -388,6 +396,118 @@ void Transactions::process_PendingTransactions(){
             }
 
             mpf_class price_t(reserves_t1/reserves_t0);
+
+
+            reserves_t0 += starting_ammout;
+            reserves_t1 -= starting_ammout*price_t;
+
+
+            //!----------------------------------------------------------------
+            //Start the backrunning check
+
+            std::vector<Path> buy_paths = pair_data.paths[token0][0];
+            std::vector<Path> sell_paths = pair_data.paths[token0][1];
+
+            //Sort the path so we attack the shortest path.
+
+            bool madeTx = false;
+
+            for(int i_b = 0; i_b < buy_paths.size(); i_b++){
+                Path& buy_path = buy_paths[i_b];
+                //for(Path& buy_path : buy_paths){
+
+                //for(Path sell_path : sell_paths){
+                for(int i_s = 0; i_s < sell_paths.size(); i_s++){
+                    Path sell_path = sell_paths[i_s];
+
+                    if(buy_path.swap_path[0] != sell_path.swap_path.back()){
+                        sell_path.swap_path.push_back(buy_path.swap_path[0]);//Add the initial token so we finish the swap with the same token that we started.
+                    }
+
+                    std::vector<std::string> full_path = buy_path.swap_path;
+                    //Concatenate the buy path and the sell path to get the final path.
+                    //full_path.insert(full_path.end(), buy_path.swap_path.begin(), buy_path.swap_path.end());
+                    full_path.insert(full_path.end(), sell_path.swap_path.begin(), sell_path.swap_path.end());
+
+                    //Make an array of the desired paths.
+                    std::vector<Pair*> pairs_path;
+                    bool error_path = false;
+
+                    for(int i = 0; i < (full_path.size()-1); i++){//We subtract 1 from full path size because we want to get the pair of actual token + the next one.
+                        Pair* path_pair = PairData::getPair[full_path[i]][full_path[i+1]][tx.to];
+                        if(path_pair == nullptr){
+                            error_path = true;
+                            break;
+                        }
+                        pairs_path.push_back(path_pair);
+
+                    }
+
+                    if(error_path) continue;//Error in the path skip this combination.
+                    std::vector<mpf_class> result = PairData::getEaEb(full_path[0], pairs_path, tx_fee);
+
+                    mpf_class& Ea = result[0];
+                    mpf_class& Eb = result[1];
+
+                    if(Ea != 0 && Eb != 0 && Ea < Eb){
+                        mpf_class PI(Eb/Ea);
+                        PI -= 1;
+                        std::cout << "PI: " << PI << std::endl;
+
+                        if(PI > 0.25) continue;
+                        //if (PI < tx_fee) continue; //Not enough PI
+
+
+                        mpf_class sqr_todo(Ea*Eb*(1-tx_fee));
+
+                        if (sqr_todo <= 0) continue;
+                        mpf_class result_sqr;
+
+                        mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
+
+                        mpf_class optimal_ammount_d((result_sqr-Ea)/(1-tx_fee));
+                        mpz_class optimal_ammount(optimal_ammount_d);
+
+                        if(!(optimal_ammount >0)) continue;
+                        Wallet::walletMap[Config::server.backrun_addr].busy = true;
+
+                        if(!sendTX_back(tx, full_path, pair_data, optimal_ammount)) continue;
+
+
+                        madeTx = true;
+
+
+
+                    }
+
+                }
+
+                if (madeTx) {
+                    last_tx_time = system_clock::now();
+                    madeTx = false;
+
+                    auto stop = std::chrono::high_resolution_clock::now();
+                    auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+                    int count = duration.count();
+
+                    //mpf_class profit(Eb/(Ea*1.0f));
+                    //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
+                    //std::cout << "Ammount: " << optimal_ammount << std::endl;
+                    std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
+                    std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
+
+                    // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
+                    SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr, count);
+                    std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
+                }
+
+                Wallet::walletMap[Config::server.backrun_addr].busy = false;
+            }
+
+
+            //END Backrun attack section.
+
+
 
             starting_ammout = starting_ammout * price_t;
             starting_ammout = starting_ammout - (starting_ammout * tx_fee);
@@ -400,123 +520,17 @@ void Transactions::process_PendingTransactions(){
 
         ammount_token0_victim = starting_ammout;
 
-    }
 
-    //Update the reserves using the diferent swap methods signature because on one metod the exact amount is token 0 and in the other the exact ammoutn is token1.
-    if(method_signature == "8803dbee"){ //swapTokensForExactTokens(uint256 amountOut,uint256 amountInMax,address[] path,address to,uint256 deadline )
-        //reserve_token0 += ammount_token0_victim; //This is not exact because here we know the maximum input ammout but not the correct one so we must calculate the aprox ammount that is going to pay.
 
-        mpf_class price(reserve_token0/reserve_token1);
-        reserve_token0 += ammout_tFinal*price;
-        reserve_token1 -= ammout_tFinal; //This is exact because we know that the method is exact ammout out.
-    }else{
-        reserve_token0 += ammount_token0_victim; //This is exact because we know that the method is exact ammout in.
-        mpf_class price(reserve_token1/reserve_token0);
-        reserve_token1 += ammount_token0_victim*price;
 
-        //reserve_token1 -= ammout_tFinal;  //This is not exact because here we know the maximum input ammout but not the correct one so we must calculate the aprox ammount that is going to pay.
-    }
-    reserve_token0 += ammount_token0_victim;
-    reserve_token1 -= ammout_tFinal;
+
 
 
 
     //Check for possible arbitrage opportunities.
     //auto Pairs = PairData::getPair[token1];
 
-    std::vector<Path> buy_paths = pair_data.paths[token0][0];
-    std::vector<Path> sell_paths = pair_data.paths[token0][1];
 
-    //Sort the path so we attack the shortest path.
-
-    bool madeTx = false;
-
-    for(int i_b = 0; i_b < buy_paths.size(); i_b++){
-        Path& buy_path = buy_paths[i_b];
-    //for(Path& buy_path : buy_paths){
-
-        //for(Path sell_path : sell_paths){
-        for(int i_s = 0; i_s < sell_paths.size(); i_s++){
-            Path sell_path = sell_paths[i_s];
-
-            if(buy_path.swap_path[0] != sell_path.swap_path.back()){
-                sell_path.swap_path.push_back(buy_path.swap_path[0]);//Add the initial token so we finish the swap with the same token that we started.
-            }
-
-            std::vector<std::string> full_path = buy_path.swap_path;
-            //Concatenate the buy path and the sell path to get the final path.
-            //full_path.insert(full_path.end(), buy_path.swap_path.begin(), buy_path.swap_path.end());
-            full_path.insert(full_path.end(), sell_path.swap_path.begin(), sell_path.swap_path.end());
-
-            //Make an array of the desired paths.
-            std::vector<Pair*> pairs_path;
-            bool error_path = false;
-
-            for(int i = 0; i < (full_path.size()-1); i++){//We subtract 1 from full path size because we want to get the pair of actual token + the next one.
-                Pair* path_pair = PairData::getPair[full_path[i]][full_path[i+1]][tx.to];
-                if(path_pair == nullptr){
-                    error_path = true;
-                    break;
-                }
-                pairs_path.push_back(path_pair);
-
-            }
-
-            if(error_path) continue;//Error in the path skip this combination.
-            std::vector<mpf_class> result = PairData::getEaEb(full_path[0], pairs_path, tx_fee);
-
-            mpf_class& Ea = result[0];
-            mpf_class& Eb = result[1];
-
-            if(Ea != 0 && Eb != 0 && Ea < Eb){
-
-
-
-                mpf_class sqr_todo(Ea*Eb*(1-tx_fee));
-
-                if (sqr_todo <= 0) return;
-                mpf_class result_sqr;
-
-                mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
-
-                mpf_class optimal_ammount_d((result_sqr-Ea)/(1-tx_fee));
-                mpz_class optimal_ammount(optimal_ammount_d);
-
-                if(!(optimal_ammount >0)) continue;
-                Wallet::walletMap[Config::server.backrun_addr].busy = true;
-
-                if(!sendTX_back(tx, full_path, pair_data, optimal_ammount)) continue;
-
-
-                madeTx = true;
-
-
-
-            }
-
-        }
-
-        if (madeTx) {
-            last_tx_time = system_clock::now();
-            madeTx = false;
-
-            auto stop = std::chrono::high_resolution_clock::now();
-            auto duration = duration_cast<std::chrono::microseconds>(stop - start);
-            int count = duration.count();
-
-            //mpf_class profit(Eb/(Ea*1.0f));
-            //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
-            //std::cout << "Ammount: " << optimal_ammount << std::endl;
-            std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
-            std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
-
-           // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-            SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr, count);
-            std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
-        }
-
-        Wallet::walletMap[Config::server.backrun_addr].busy = false;
-    }
 
 }
 
