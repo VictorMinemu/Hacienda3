@@ -408,7 +408,7 @@ void Transactions::process_PendingTransactions(){
 
 
     //Check for possible arbitrage opportunities.
-    auto Pairs = PairData::getPair[token1];
+    //auto Pairs = PairData::getPair[token1];
 
     std::vector<Path> buy_paths = pair_data.paths[token0][0];
     std::vector<Path> sell_paths = pair_data.paths[token0][1];
@@ -527,11 +527,11 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     }
 
     if(isType0x2){
-        if ( !(tx.maxPriorityFeePerGas != "" && tx.maxPriorityFeePerGas.empty()) ){
+        if ( !(tx.maxPriorityFeePerGas.empty()) ){
             gasParams += "        \"maxPriorityFeePerGas\": \"" + tx.maxPriorityFeePerGas + "\",\n";
         }
 
-        if ( !(tx.maxFeePerGas != "" && tx.maxFeePerGas.empty()) ){
+        if ( !(tx.maxFeePerGas.empty()) ){
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
         }
 
@@ -539,7 +539,7 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     }
 
 
-    if ( !(tx.gas != "" && tx.gas.empty()) ){
+    if ( true ){ // !(tx.gas != "" && tx.gas.empty())
         gasParams += "        \"gas\": \"""0x7a120""\",\n"; // 500K
         //gasParams += "        \"gas\": \"" + tx.gas + "\",\n";
     }
@@ -557,11 +557,17 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
     mpz_class tokenInicial_ammout(input_ammout);
 
-    if(tokenInicial_ammout > optimal_input){
-        tokenInicial_ammout = optimal_input;
+    if(optimal_input < tokenInicial_ammout){
+        //tokenInicial_ammout = optimal_input;
         //TEMP avoid transactions with too low entry ammount.
         return false;
     }
+    else if (optimal_input > tokenInicial_ammout) {
+        tokenInicial_ammout = optimal_input;
+    }
+
+    if (tokenInicial_ammout > 30)
+        tokenInicial_ammout = input_ammout; // TEMP demasiado grande (max 30) entonces reset a 20 (config).
 
     std::string hexAmmount0 = tokenInicial_ammout.get_str();
     hexAmmount0 = PolyHex::ToHex(hexAmmount0);
@@ -977,11 +983,11 @@ void Transactions::process_PendingTransactions_NEW(){
         std::reverse(path_temp_sell.begin(),path_temp_sell.end());
 
         for(int i = 0; i < path_temp_buy.size(); i++){
-            attack_path_buy = attack_path_buy + path_temp_buy[i];
+            attack_path_buy += + path_temp_buy[i];
         }
 
         for(int i = 0; i < path_temp_sell.size(); i++){
-            attack_path_sell = attack_path_sell + path_temp_sell[i];
+            attack_path_sell += + path_temp_sell[i];
         }
 
 
@@ -1123,7 +1129,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     PI_stream << PI;
 
     //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: TEST \\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: TEST \\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
