@@ -309,8 +309,9 @@ void Transactions::process_PendingTransactions(){
     std::string tokenInicial = "0x"+splited_data[6].substr(24, 40);
 
     //token1 es el último token del swap y token0 es el penultimo. "es ul último swap que se hará".
-    std::string token0 = "0x"+splited_data[splited_data.size()-2].substr(24, 40);
-    std::string token1 = "0x"+splited_data[splited_data.size()-1].substr(24, 40);
+    auto splitted_size = splited_data.size();
+    std::string token0 = "0x"+splited_data[splitted_size - 2].substr(24, 40);
+    std::string token1 = "0x"+splited_data[splitted_size - 1].substr(24, 40);
 
 
     if(tokenInicial == token1) return; //Avoid transactions that are backruning.
@@ -356,6 +357,7 @@ void Transactions::process_PendingTransactions(){
 
 
     for(Path& buy_path : buy_paths){
+        bool madeTx = false;
 
         for(Path sell_path : sell_paths){
 
@@ -365,8 +367,9 @@ void Transactions::process_PendingTransactions(){
 
             std::vector<std::string> full_path;
             //Concatenate the buy path and the sell path to get the final path.
-            full_path.insert(full_path.end(), buy_path.swap_path.begin(), buy_path.swap_path.end());
-            full_path.insert(full_path.end(), sell_path.swap_path.begin(), sell_path.swap_path.end());
+            auto f_p_e = full_path.end();
+            full_path.insert(f_p_e, buy_path.swap_path.begin(), buy_path.swap_path.end());
+            full_path.insert(f_p_e, sell_path.swap_path.begin(), sell_path.swap_path.end());
 
             //Make an array of the desired paths.
             std::vector<Pair*> pairs_path;
@@ -412,6 +415,8 @@ void Transactions::process_PendingTransactions(){
                 auto stop = std::chrono::high_resolution_clock::now();
                 auto duration = duration_cast<std::chrono::microseconds>(stop - start);
 
+                madeTx = true;
+
                 mpf_class profit(Eb/(Ea*1.0f));
                 std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
                 std::cout << "Ammount: " << optimal_ammount << std::endl;
@@ -422,6 +427,11 @@ void Transactions::process_PendingTransactions(){
 
             }
 
+        }
+
+        if (madeTx) {
+            last_tx_time = system_clock::now();
+            madeTx = false;
         }
 
         Wallet::walletMap[Config::server.backrun_addr].busy = false;
@@ -519,7 +529,6 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
                                                                                         // "    \"latest\"\n"
                                                                                         "    ]";
     wsHandler::sendMessage(ws_data);
-    last_tx_time = system_clock::now();
 
     Wallet::walletMap[buyerAddress].UpdateNonces();
 
