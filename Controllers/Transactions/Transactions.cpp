@@ -410,11 +410,11 @@ void Transactions::process_PendingTransactions(){
 
     //Sort the path so we attack the shortest path.
 
+    bool madeTx = false;
 
     for(int i_b = 0; i_b < buy_paths.size(); i_b++){
         Path& buy_path = buy_paths[i_b];
     //for(Path& buy_path : buy_paths){
-        bool madeTx = false;
 
         //for(Path sell_path : sell_paths){
         for(int i_s = 0; i_s < sell_paths.size(); i_s++){
