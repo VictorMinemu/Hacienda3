@@ -268,7 +268,10 @@ void Transactions::process_PendingTransactions(){
     float tx_fee = 0.003;
 
     if(!Transactions::pending_transactions.next(tx)) return;
-
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 60)
+            >
+            (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
+        return;
 
     if(tx.from == "0x673c3a65fb93ebb12180160c0192d4a45426b16c"){
         std::cout << "From propio detectado: " << tx.from  << " | Hash: " << tx.hash << std::endl;
@@ -540,6 +543,16 @@ void Transactions::process_PendingTransactions(){
 
 
                         madeTx = true;
+                        int& total_extra_sells = Config::server.extra_sells;
+
+                        for(int i = 0; i < total_extra_sells; i++) {
+
+                            std::this_thread::sleep_until(
+                                    system_clock::now() + microseconds(Config::server.delay_extra_sells));
+
+                            sendTX_back(tx, full_path, pair_data, optimalResult);
+
+                        }
 
                         break;
                     }
@@ -555,27 +568,29 @@ void Transactions::process_PendingTransactions(){
 
                 }
 
-                if (madeTx) {
-                    last_tx_time = system_clock::now();
-                    madeTx = false;
 
-                    auto stop = std::chrono::high_resolution_clock::now();
-                    auto duration = duration_cast<std::chrono::microseconds>(stop - start);
-                    int count = duration.count();
-
-                    //mpf_class profit(Eb/(Ea*1.0f));
-                    //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
-                    //std::cout << "Ammount: " << optimal_ammount << std::endl;
-                    std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
-                    std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
-
-                    // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-                    SendDiscordMessage(tx, profitPercentageResult, pair_data.pair_addr, count);
-                   // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
-                }
-
-                Wallet::walletMap[Config::server.backrun_addr].busy = false;
             }
+
+            if (madeTx) {
+                last_tx_time = system_clock::now();
+                madeTx = false;
+
+                auto stop = std::chrono::high_resolution_clock::now();
+                auto duration = duration_cast<std::chrono::microseconds>(stop - start);
+                int count = duration.count();
+
+                //mpf_class profit(Eb/(Ea*1.0f));
+                //std::cout << "Profits!!!!!!! " << (profit-1)*100 <<"%"<< std::endl;
+                //std::cout << "Ammount: " << optimal_ammount << std::endl;
+                std::cout << "Vic tx: " << tx.hash << std::endl << std::endl;
+                std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
+
+                // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
+                SendDiscordMessage(tx, profitPercentageResult, pair_data.pair_addr, count);
+                // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
+            }
+
+            Wallet::walletMap[Config::server.backrun_addr].busy = false;
 
 
             //END Backrun attack section.
@@ -614,11 +629,13 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     }
 
     // Check last_tx_time availability
-    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+    /*
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 60)
             >
             (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
         return false;
 
+     */
     //Check the gas and prepare it.
 
 
