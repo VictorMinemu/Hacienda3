@@ -542,9 +542,6 @@ void Transactions::process_PendingTransactions(){
                         madeTx = true;
 
                         break;
-
-
-                        madeTx = true;
                     }
                     /*else{
 
