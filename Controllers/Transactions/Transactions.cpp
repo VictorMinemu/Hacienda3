@@ -368,7 +368,7 @@ void Transactions::process_PendingTransactions(){
     //bool multi_hoop = false;
     mpf_class price_tf_ti(1);
     mpz_class ammount_token0_victim;
-
+    bool madeTx = false;
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
         mpz_class starting_ammout(ammout_tInitial);
@@ -416,11 +416,12 @@ void Transactions::process_PendingTransactions(){
 
             //Sort the path so we attack the shortest path.
 
-            bool madeTx = false;
+
             mpf_class profitPercentageResult(0);
 
             for(int i_b = 0; i_b < buy_paths.size(); i_b++){
                 Path& buy_path = buy_paths[i_b];
+                if(madeTx) break;
                 //for(Path& buy_path : buy_paths){
 
                 //for(Path sell_path : sell_paths){
@@ -535,7 +536,12 @@ void Transactions::process_PendingTransactions(){
 
 
                         if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
-                            break;
+                            continue;
+
+
+                        madeTx = true;
+
+                        break;
 
 
                         madeTx = true;
@@ -609,6 +615,12 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     for(std::string& token : full_path){
         processed_path += StringConverter::prepareAddres(token);
     }
+
+    // Check last_tx_time availability
+    if (    (std::chrono::duration_cast<std::chrono::seconds>(last_tx_time.time_since_epoch()).count() + 15)
+            >
+            (std::chrono::duration_cast<std::chrono::seconds>(system_clock::now().time_since_epoch()).count()))
+        return false;
 
     //Check the gas and prepare it.
 
