@@ -343,7 +343,7 @@ void Transactions::process_PendingTransactions(){
 
     if ("0x1b02da8cb0d097eb8d57a175b88c7d8b47997506" == pair_data.exchange_router)
         return; // Avoid sushiswap.
-
+        /*
     //Update temporally the reservers until the upadter puts the correct ammount to make attacks.
     mpz_class& reserve_token0 = pair_data.reserve_token0;
     mpz_class& reserve_token1 = pair_data.reserve_token1;
@@ -352,7 +352,7 @@ void Transactions::process_PendingTransactions(){
         reserve_token0 = pair_data.reserve_token1;
         reserve_token1 = pair_data.reserve_token0;
     }
-
+*/
 
 /*
     if(method_signature == "8803dbee"){ //swapTokensForExactTokens(uint256 amountOut,uint256 amountInMax,address[] path,address to,uint256 deadline )
@@ -387,19 +387,25 @@ void Transactions::process_PendingTransactions(){
             Pair& pair_data = *pair;
 
 
-            mpz_class& reserves_t0 = pair_data.reserve_token0;
-            mpz_class& reserves_t1 = pair_data.reserve_token1;
+            mpz_class* reserves_t0_ptr = &pair_data.reserve_token0;
+            mpz_class* reserves_t1_ptr = &pair_data.reserve_token1;
 
             if(token1 != pair_data.token1){
-                reserves_t0 = pair_data.reserve_token1;
-                reserves_t1 = pair_data.reserve_token0;
+
+                //std::swap(reserves_t0, reserves_t1);
+                reserves_t0_ptr = &pair_data.reserve_token1;
+                reserves_t1_ptr = &pair_data.reserve_token0;
             }
+
+            mpz_class& reserves_t0 = *reserves_t0_ptr;
+            mpz_class& reserves_t1 = *reserves_t1_ptr;
+
 
             mpf_class price_t(reserves_t1/reserves_t0);
 
 
-            reserves_t0 += starting_ammout;
-            reserves_t1 -= starting_ammout*price_t;
+           // reserves_t0 += starting_ammout;
+           // reserves_t1 -= starting_ammout*price_t;
 
 
             //!----------------------------------------------------------------
@@ -444,6 +450,15 @@ void Transactions::process_PendingTransactions(){
                     }
 
                     if(error_path) continue;//Error in the path skip this combination.
+
+
+                    mpf_class ammount_Out_vic = PairData::testPath(full_path[0], pairs_path, tx_fee);
+                    std::cout << "Ammount out vic: " << ammount_Out_vic << std::endl;
+
+                    if (ammount_Out_vic > 0){
+                        std::cout << "Profit " << std::endl;
+                    }
+
                     std::vector<mpf_class> result = PairData::getEaEbV2(full_path[0], pairs_path, tx_fee);
 
                     mpf_class& Ea = result[0];
@@ -496,12 +511,17 @@ void Transactions::process_PendingTransactions(){
                         std::cout << std::endl << "Profit: " << profitPercentageResult << " " << std::endl;
 
 
+                        if (Gas::CheckGas(tx.gasPrice, tx)) continue;//Check if the transactions gas is superior to the actual promedium gas price.
+                        std::cout << "PAir: " << pair_data.pair_addr << std::endl;
+                        std::cout << "reserves T0: " << pair_data.reserve_token0 << " reserves t1: " << pair_data.reserve_token1 << std::endl;
 
                         mpf_class execution_price = mpf_class(optimalResult) / mpf_class(amountOutResult);
                         mpf_class price_impact(1 - ((Ea/Eb) / execution_price));
                         std::cout << "execution_price: " << std::endl << execution_price << std::endl
                         << "price_impact: " << price_impact
                         << std::endl << std::endl;
+
+
 
 
                         //if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.

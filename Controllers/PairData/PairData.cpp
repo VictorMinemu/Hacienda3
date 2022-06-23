@@ -698,17 +698,58 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
     return {Ea, Eb};
 }
 
-std::vector<mpf_class> PairData::getEaEbV2(std::string tokenIN, std::vector<Pair *> path, double fee) {
-    mpf_class Ea(0);
-    mpf_class Eb(0);
 
-    mpf_class Ra(0);
-    mpf_class Rb(0);
-    mpf_class Rb1(0);
-    mpf_class Rc(0);
+mpf_class PairData::testPath(std::string tokenIN, std::vector<Pair *> path, double fee){
+
+
+    int counter = 0;
+    fee = 1-fee;
+    mpz_class ammount_final(1000000);
+    mpz_class ammount_final_og = ammount_final;
+    std::string tokenI = tokenIN;
+
+    mpz_class reserve_token0;
+    mpz_class reserve_token1;
+
+    for(Pair* pair : path) {
+        if (pair->token0 == tokenIN) {
+            tokenI = pair->token1;
+            reserve_token0 = pair->token0;
+            reserve_token1 = pair->token1;
+        } else {
+            tokenI = pair->token0;
+            reserve_token0 = pair->token1;
+            reserve_token1 = pair->token0;
+        }
+        if (counter == 0) {
+            ammount_final = reserve_token0;
+            ammount_final_og = ammount_final;
+        }
+
+
+        mpf_class price(reserve_token1 / (reserve_token0 + ammount_final*fee));
+        ammount_final *= price * fee;
+        //ammount_final -= ammount_final * fee;
+
+        counter++;
+    }
+
+
+    return mpf_class(ammount_final-ammount_final_og);
+}
+
+std::vector<mpf_class> PairData::getEaEbV2(std::string tokenIN, std::vector<Pair *> path, double fee) {
+    mpz_class Ea(0);
+    mpz_class Eb(0);
+
+    mpz_class Ra(0);
+    mpz_class Rb(0);
+    mpz_class Rb1(0);
+    mpz_class Rc(0);
 
     int idx = 0;
     std::string& tokenOut = tokenIN;
+
 
     for(Pair* pair : path) {
         if (idx == 0) {

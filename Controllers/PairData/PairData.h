@@ -81,7 +81,7 @@ public:
     static mpf_class toInt(mpf_class numWithDec);
     static mpz_class getAmountOut(mpf_class amountIn, mpf_class reserveIn, mpf_class reserveOut);
     static mpf_class getOptimalAmount(mpf_class& Ea, mpf_class& Eb); //no tuple
-
+    static mpf_class testPath(std::string tokenIN, std::vector<Pair *> path, double fee);
 protected:
 
 
