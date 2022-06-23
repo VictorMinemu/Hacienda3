@@ -417,6 +417,7 @@ void Transactions::process_PendingTransactions(){
             //Sort the path so we attack the shortest path.
 
             bool madeTx = false;
+            mpf_class profitPercentageResult(0);
 
             for(int i_b = 0; i_b < buy_paths.size(); i_b++){
                 Path& buy_path = buy_paths[i_b];
@@ -511,7 +512,7 @@ void Transactions::process_PendingTransactions(){
                         int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
                         mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
 
-                        mpf_class profitPercentageResult(mpf_class(profit) / pow_decimals);
+                        profitPercentageResult = (mpf_class(profit) / pow_decimals);
 
                         if(profitPercentageResult < minProfit) continue;
                         /*
@@ -538,9 +539,6 @@ void Transactions::process_PendingTransactions(){
 
 
                         madeTx = true;
-
-
-
                     }
                     /*else{
 
@@ -569,7 +567,7 @@ void Transactions::process_PendingTransactions(){
                     std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
 
                     // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-                    SendDiscordMessage(tx, mpf_class(1), pair_data.pair_addr, count);
+                    SendDiscordMessage(tx, profitPercentageResult, pair_data.pair_addr, count);
                     std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
                 }
 
@@ -1234,7 +1232,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     PI_stream << PI;
 
     //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + std::to_string(mms) + " microseconds" + "\\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + std::to_string(mms) + " microseconds" + "\\n\\n" + "Profit: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
