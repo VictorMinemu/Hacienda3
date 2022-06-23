@@ -76,11 +76,13 @@ public:
     static void generatePaths_helper(std::unordered_map<std::string, Pair> pairs);
     static void generatePaths_helper_mt(const boost::sub_range<const std::unordered_map<std::string,Pair>> pairs);
     static std::vector<Path> findPaths(const std::string& tokenI, const std::string& tokenF, const std::string& factory_addr = "", const std::string& exclude_token = "");
-    static std::vector<mpf_class> getEaEb(std::string tokenIN, std::vector<Pair*> path, double fee);
+    static std::vector<mpz_class> getEaEb(std::string tokenIN, std::vector<Pair*> path, double fee);
     static std::vector<mpf_class> getEaEbV2(std::string tokenIN, std::vector<Pair*> path, double fee);
     static mpf_class toInt(mpf_class numWithDec);
     static mpz_class getAmountOut(mpf_class amountIn, mpf_class reserveIn, mpf_class reserveOut);
+    static mpz_class getAmountOut(mpf_class amountIn, mpz_class reserveIn, mpz_class reserveOut);
     static mpf_class getOptimalAmount(mpf_class& Ea, mpf_class& Eb); //no tuple
+    static mpf_class getOptimalAmount(mpz_class& Ea, mpz_class& Eb); //no tuple
     static mpf_class testPath(std::string tokenIN, std::vector<Pair *> path, double fee);
 protected:
 

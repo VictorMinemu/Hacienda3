@@ -635,16 +635,16 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
 */
 
 
-std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *> path, double fee) {
+std::vector<mpz_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *> path, double fee_in) {
 
-    fee = 1- fee;
-    mpf_class Ea(0);
-    mpf_class Eb(0);
+    mpf_class fee(1- fee_in);
+    mpz_class Ea(0);
+    mpz_class Eb(0);
 
-    mpf_class Ra(0);
-    mpf_class Rb(0);
-    mpf_class Rb1(0);
-    mpf_class Rc(0);
+    mpz_class Ra(0);
+    mpz_class Rb(0);
+    mpz_class Rb1(0);
+    mpz_class Rc(0);
 
     int counter = 0;
     std::string tokenOut = tokenIN;
@@ -657,6 +657,8 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
                 tokenOut = pair->token0;
             }
         }else if (counter == 1){
+            //PATH: Ra Rb -> Rb' Rc
+
             Ra = path[0]->reserve_token0;
             Rb = path[0]->reserve_token1;
             if(tokenIN == path[0]->token1){
@@ -688,7 +690,9 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
             }
 
             Ea = Ra*Rb1/(Rb1+(fee*Rb));
-            Eb = (fee*Rb*Rc)/(Rb1+fee*Rb);
+            mpz_class operador(fee*Rb*Rc);
+            mpz_class denominador(Rb1+(fee*Rb));
+            Eb = operador/denominador;
 
         }
         counter++;
@@ -825,6 +829,14 @@ mpz_class PairData::getAmountOut(mpf_class amountIn, mpf_class reserveIn, mpf_cl
     return mpz_class(toInt(d997*amountIn*reserveOut/(d1000*reserveIn+d997*amountIn))); // toInt to assure conversion to MPZ
 }
 
+mpz_class PairData::getAmountOut(mpf_class amountIn, mpz_class reserveIn, mpz_class reserveOut) {
+
+    if (amountIn <= 0 || reserveOut <= 0)
+        return {0};
+
+    return mpz_class(toInt(d997*amountIn*reserveOut/(d1000*reserveIn+d997*amountIn))); // toInt to assure conversion to MPZ
+}
+
 mpf_class PairData::getOptimalAmount(mpf_class& Ea, mpf_class& Eb) {
     if (Ea > Eb)
         return {0};
@@ -837,4 +849,15 @@ mpf_class PairData::getOptimalAmount(mpf_class& Ea, mpf_class& Eb) {
     return toInt((result_sqr - Ea*d1000)/d997);
 }
 
+mpf_class PairData::getOptimalAmount(mpz_class& Ea, mpz_class& Eb) {
+    if (Ea > Eb)
+        return {0};
+
+    mpf_class result_sqr = mpf_class(0);
+    mpf_class sqr_todo(Ea*Eb*d997*d1000);
+
+    mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
+
+    return toInt((result_sqr - Ea*d1000)/d997);
+}
 

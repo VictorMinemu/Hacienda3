@@ -404,8 +404,8 @@ void Transactions::process_PendingTransactions(){
             mpf_class price_t(reserves_t1/reserves_t0);
 
 
-           // reserves_t0 += starting_ammout;
-           // reserves_t1 -= starting_ammout*price_t;
+            reserves_t0 += starting_ammout;
+            reserves_t1 -= starting_ammout*price_t;
 
 
             //!----------------------------------------------------------------
@@ -452,17 +452,19 @@ void Transactions::process_PendingTransactions(){
                     if(error_path) continue;//Error in the path skip this combination.
 
 
+                    /*
                     mpf_class ammount_Out_vic = PairData::testPath(full_path[0], pairs_path, tx_fee);
                     std::cout << "Ammount out vic: " << ammount_Out_vic << std::endl;
 
                     if (ammount_Out_vic > 0){
                         std::cout << "Profit " << std::endl;
                     }
+                     */
 
-                    std::vector<mpf_class> result = PairData::getEaEbV2(full_path[0], pairs_path, tx_fee);
+                    std::vector<mpz_class> result = PairData::getEaEb(full_path[0], pairs_path, tx_fee);
 
-                    mpf_class& Ea = result[0];
-                    mpf_class& Eb = result[1];
+                    mpz_class& Ea = result[0];
+                    mpz_class& Eb = result[1];
 
                     if(Ea != 0 && Eb != 0 && Ea < Eb){
 
@@ -507,9 +509,9 @@ void Transactions::process_PendingTransactions(){
                         int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
                         mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
 
-                        mpf_class profitPercentageResult(profit / pow_decimals);
+                        mpf_class profitPercentageResult(mpf_class(profit) / pow_decimals);
                         std::cout << std::endl << "Profit: " << profitPercentageResult << " " << std::endl;
-
+                        std::cout << "Profit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
 
                         if (Gas::CheckGas(tx.gasPrice, tx)) continue;//Check if the transactions gas is superior to the actual promedium gas price.
                         std::cout << "PAir: " << pair_data.pair_addr << std::endl;
@@ -524,14 +526,21 @@ void Transactions::process_PendingTransactions(){
 
 
 
-                        //if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
-                            continue;
+                        if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
+                            break;
 
 
                         madeTx = true;
 
 
 
+                    }else{
+
+                        mpz_class pow_decimals;
+                        int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
+                        mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
+
+                        std::cout << "No Pr0fit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
                     }
 
                 }
@@ -642,16 +651,18 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     base_ammout = base_ammout * pow_decimals;
 
     mpz_class tokenInicial_ammout(input_ammout);
-
+    /*
     if(optimal_input < base_ammout){
         //tokenInicial_ammout = optimal_input;
         //TEMP avoid transactions with too low entry ammount.
         return false;
     }
+     */
 
    if (optimal_input < tokenInicial_ammout) {
         tokenInicial_ammout = optimal_input;
     }
+
 
 
     std::string hexAmmount0 = tokenInicial_ammout.get_str();
