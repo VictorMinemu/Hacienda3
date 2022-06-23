@@ -19,7 +19,8 @@ bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
 
 const int max_hoops = 4;
-
+mpf_class d1000(1000);
+mpf_class d997(997);
 
 
 void PairData::handleWS_UpdateData(Value& data) {
@@ -695,6 +696,104 @@ std::vector<mpf_class> PairData::getEaEb(std::string tokenIN, std::vector<Pair *
 
 
     return {Ea, Eb};
+}
+
+std::vector<mpf_class> PairData::getEaEbV2(std::string tokenIN, std::vector<Pair *> path, double fee) {
+    mpf_class Ea(0);
+    mpf_class Eb(0);
+
+    mpf_class Ra(0);
+    mpf_class Rb(0);
+    mpf_class Rb1(0);
+    mpf_class Rc(0);
+
+    int idx = 0;
+    std::string& tokenOut = tokenIN;
+
+    for(Pair* pair : path) {
+        if (idx == 0) {
+            if (tokenIN == pair->token0) {
+                tokenOut = pair->token1;
+            } else {
+                tokenOut = pair->token0;
+            }
+        } else if (idx == 1) {
+            Ra = path[0]->reserve_token0;
+            Rb = path[0]->reserve_token1;
+            if (tokenIN == path[0]->token1) {
+                std::swap(Ra, Rb);
+            }
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+            if (tokenOut == pair->token1) {
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            } else {
+                tokenOut = pair->token1;
+            }
+            /**
+                mpf_class demoNumber("250.28939");
+                mpf_class result = PairData::toInt(demoNumber);
+             **/
+
+            //Ea = Ra * Rb1 / (Rb1 + (fee * Rb));
+            Ea = toInt(d1000*Ra*Rb1/(d1000*Rb1+d997*Rb));
+
+            //Eb = (fee * Rb * Rc) / (Rb1 + fee * Rb);
+            Eb = toInt(d997*Rb*Rc/(d1000*Rb1+d997*Rb));
+        } else if (idx > 1) {
+            Ra = Ea;
+            Rb = Eb;
+            Rb1 = pair->reserve_token0;
+            Rc = pair->reserve_token1;
+
+            // Comprobamos si el token saliente del anterior swap si es nuestro token1 o 0 para poner los datos en ordern.
+            if (tokenOut == pair->token1) {
+                std::swap(Rb1, Rc);
+                tokenOut = pair->token0;
+            } else {
+                tokenOut = pair->token1;
+            }
+
+            //Ea = Ra * Rb1 / (Rb1 + (fee * Rb));
+            Ea = toInt(d1000*Ra*Rb1/(d1000*Rb1+d997*Rb));
+
+            //Eb = (fee * Rb * Rc) / (Rb1 + fee * Rb);
+            Eb = toInt(d997*Rb*Rc/(d1000*Rb1+d997*Rb));
+
+        }
+
+        idx +=1;
+    }
+
+    return {Ea, Eb};
+}
+
+mpf_class PairData::toInt(mpf_class numWithDec) {
+    mpf_class flooredNumber = mpf_class(0);
+    mpf_floor(flooredNumber.get_mpf_t(), numWithDec.get_mpf_t());
+
+    return flooredNumber;
+}
+
+mpz_class PairData::getAmountOut(mpf_class amountIn, mpf_class reserveIn, mpf_class reserveOut) {
+
+    if (amountIn <= 0 || reserveOut <= 0)
+        return {0};
+
+    return mpz_class(toInt(d997*amountIn*reserveOut/(d1000*reserveIn+d997*amountIn))); // toInt to assure conversion to MPZ
+}
+
+mpf_class PairData::getOptimalAmount(mpf_class& Ea, mpf_class& Eb) {
+    if (Ea > Eb)
+        return {0};
+
+    mpf_class result_sqr = mpf_class(0);
+    mpf_class sqr_todo(Ea*Eb*d997*d1000);
+
+    mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
+
+    return toInt((result_sqr - Ea*d1000)/d997);
 }
 
 

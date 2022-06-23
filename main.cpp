@@ -49,6 +49,15 @@ int main() {
                  "                                                           \n"
                  "                                                           " << std::endl<< std::endl<< std::endl;
 
+    /**
+    mpf_class demoNumber("250.28939");
+    mpf_class result = PairData::toInt(demoNumber);
+     **/
+
+    /**
+    mpf_class dababui(5);
+    mpz_class demoNumber2(dababui);
+    **/
 
     // Load Config
     Config::StartupConfig();

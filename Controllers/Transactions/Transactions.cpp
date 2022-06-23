@@ -444,34 +444,68 @@ void Transactions::process_PendingTransactions(){
                     }
 
                     if(error_path) continue;//Error in the path skip this combination.
-                    std::vector<mpf_class> result = PairData::getEaEb(full_path[0], pairs_path, tx_fee);
+                    std::vector<mpf_class> result = PairData::getEaEbV2(full_path[0], pairs_path, tx_fee);
 
                     mpf_class& Ea = result[0];
                     mpf_class& Eb = result[1];
 
                     if(Ea != 0 && Eb != 0 && Ea < Eb){
+
+                        /**
                         mpf_class PI(Eb/Ea);
                         PI -= 1;
-                        std::cout << "PI: " << PI << std::endl;
+                        std::cout << "PI: " << PI << " %" << std::endl;
 
-                        if(PI > 0.25) continue;
-                        //if (PI < tx_fee) continue; //Not enough PI
+                        //if(PI > 0.30)
+                            //continue;
+
+                        if (PI < tx_fee)
+                            continue; //Not enough PI
+                            **/
 
 
-                        mpf_class sqr_todo(Ea*Eb*(1-tx_fee));
+                        mpz_class optimalResult = mpz_class(PairData::getOptimalAmount(Ea, Eb));
 
-                        if (sqr_todo <= 0) continue;
-                        mpf_class result_sqr;
+                        if (optimalResult <= 0)
+                            continue;
 
-                        mpf_sqrt(result_sqr.get_mpf_t(), sqr_todo.get_mpf_t());
+                        mpz_class amountOutResult = PairData::getAmountOut(optimalResult, Ea, Eb);
 
-                        mpf_class optimal_ammount_d((result_sqr-Ea)/(1-tx_fee));
-                        mpz_class optimal_ammount(optimal_ammount_d);
+                        if(amountOutResult <= 0) continue;
 
-                        if(!(optimal_ammount >0)) continue;
+                        if (!(amountOutResult > optimalResult)) {
+                            std::cout << std::endl << "Amount out result was lower than optimal result: " << std::endl
+                            << "AORes:  " << amountOutResult << std::endl << "ORes:  " << optimalResult << std::endl;
+                            continue;
+                        }
+
                         Wallet::walletMap[Config::server.backrun_addr].busy = true;
 
-                        if(!sendTX_back(tx, full_path, pair_data, optimal_ammount)) continue;
+                        //profit temp
+                        mpz_class profit = mpz_class(amountOutResult - optimalResult);
+
+
+                        // Profit %
+                        mpf_class minProfit(0.03);
+
+                        mpz_class pow_decimals;
+                        int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
+                        mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
+
+                        mpf_class profitPercentageResult(profit / pow_decimals);
+                        std::cout << std::endl << "Profit: " << profitPercentageResult << " " << std::endl;
+
+
+
+                        mpf_class execution_price = mpf_class(optimalResult) / mpf_class(amountOutResult);
+                        mpf_class price_impact(1 - ((Ea/Eb) / execution_price));
+                        std::cout << "execution_price: " << std::endl << execution_price << std::endl
+                        << "price_impact: " << price_impact
+                        << std::endl << std::endl;
+
+
+                        //if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
+                            continue;
 
 
                         madeTx = true;
