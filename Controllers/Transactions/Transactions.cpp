@@ -503,13 +503,16 @@ void Transactions::process_PendingTransactions(){
 
 
                         // Profit %
-                        mpf_class minProfit(0.03);
+                        mpf_class minProfit(0.005);
 
                         mpz_class pow_decimals;
                         int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
                         mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
 
                         mpf_class profitPercentageResult(mpf_class(profit) / pow_decimals);
+
+                        if(profitPercentageResult < minProfit) continue;
+                        /*
                         std::cout << std::endl << "Profit: " << profitPercentageResult << " " << std::endl;
                         std::cout << "Profit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
 
@@ -523,6 +526,8 @@ void Transactions::process_PendingTransactions(){
                         << "price_impact: " << price_impact
                         << std::endl << std::endl;
 
+                        */
+
 
 
 
@@ -534,7 +539,8 @@ void Transactions::process_PendingTransactions(){
 
 
 
-                    }else{
+                    }
+                    /*else{
 
                         mpz_class pow_decimals;
                         int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
@@ -542,6 +548,7 @@ void Transactions::process_PendingTransactions(){
 
                         std::cout << "No Pr0fit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
                     }
+                     */
 
                 }
 
