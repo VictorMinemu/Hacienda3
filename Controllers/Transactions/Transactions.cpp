@@ -574,7 +574,7 @@ void Transactions::process_PendingTransactions(){
 
                     // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
                     SendDiscordMessage(tx, profitPercentageResult, pair_data.pair_addr, count);
-                    std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
+                   // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
                 }
 
                 Wallet::walletMap[Config::server.backrun_addr].busy = false;
