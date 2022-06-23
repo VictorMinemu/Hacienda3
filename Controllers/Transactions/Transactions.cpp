@@ -424,6 +424,8 @@ void Transactions::process_PendingTransactions(){
 
                 //for(Path sell_path : sell_paths){
                 for(int i_s = 0; i_s < sell_paths.size(); i_s++){
+
+                    if(madeTx) break;
                     Path sell_path = sell_paths[i_s];
 
                     if(buy_path.swap_path[0] != sell_path.swap_path.back()){
