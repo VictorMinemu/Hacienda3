@@ -309,27 +309,41 @@ void Transactions::process_PendingTransactions(){
     tx.input = StringConverter::remove0x(tx.input);
     std::string method_signature = tx.input.substr(0,8);
 
-    if(method_signature != "8803dbee" && method_signature != "38ed1739" || method_signature != "18cbafe5" || method_signature != "fb3bdb41" || method_signature == "7ff36ab5" || method_signature == "18cbafe5" || method_signature == "4a25d94a" ) return;
+    if(method_signature != "8803dbee" && method_signature != "38ed1739" && method_signature != "18cbafe5" && method_signature != "fb3bdb41" && method_signature != "7ff36ab5" && method_signature != "18cbafe5" && method_signature != "4a25d94a" ) return;
 
 
     tx.input = tx.input.substr(8,(tx.input.length()-8));//Remove the function signature.
     std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
 
-    std::vector<std::string> victim_path(splited_data.begin() +6, splited_data.end());
+    std::vector<std::string> victim_path;
 
     mpz_class ammout_tInitial(PolyHex::ToDecimal(splited_data[0]));
     //mpz_class ammout_tFinal(PolyHex::ToDecimal(splited_data[1]));
 
+
     if(method_signature == "8803dbee" || method_signature == "fb3bdb41"  || method_signature == "7ff36ab5" || method_signature == "4a25d94a"){ //fb3bdb41
        // std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
+
+
+        if(method_signature == "8803dbee" || method_signature == "4a25d94a" || method_signature == "18cbafe5" ){
+            //En estos métodos la array empieza en la pos 6
+            std::vector<std::string> victim_path_t(splited_data.begin() +6, splited_data.end());
+            victim_path = victim_path_t;
+
+        }else{
+            //En estos métodos la array empieza en la pos 5
+            std::vector<std::string> victim_path_t(splited_data.begin() +5, splited_data.end());
+            victim_path = victim_path_t;
+        }
         std::reverse(victim_path.begin(),victim_path.end());
         //return; //TODO: This method uses amount int max so we need to calc price impact by the ammout token that is exact.
     }
 
+    auto splitted_size = victim_path.size();
     std::string tokenInicial = "0x"+victim_path[0];
 
     //token1 es el último token del swap y token0 es el penultimo. "es ul último swap que se hará".
-    auto splitted_size = victim_path.size();
+
     std::string token0 = "0x"+victim_path[splitted_size - 2].substr(24, 40);
     std::string token1 = "0x"+victim_path[splitted_size - 1].substr(24, 40);
 
