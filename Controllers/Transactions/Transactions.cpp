@@ -20,6 +20,8 @@ std::string false_abi = "0000000000000000000000000000000000000000000000000000000
 
 const double token_ammout_debug = Config::server.token_ammout_debug;
 
+bool Transactions::gasMessageDone = false;
+
 void Transactions::handleWS_PendingTransactions(Value& data){
 
 
@@ -568,6 +570,8 @@ void Transactions::process_PendingTransactions(){
 
                         }
 
+                        Transactions::gasMessageDone = false;
+
                         break;
                     }
                     /*else{
@@ -714,8 +718,15 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     }
 
     // Check profit based on the Gas
-    if (!Gas::CheckGasProfitability(gasToCheck, full_path[0], profitInTokenInicial, true).profitable) {
-        std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl;
+    GasResult gasProfitResult = Gas::CheckGasProfitability(gasToCheck, full_path[0], profitInTokenInicial, true);
+
+    if (!gasProfitResult.profitable && !Transactions::gasMessageDone) {
+        Transactions::gasMessageDone = true;
+
+        std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl <<
+        "USD Cost: " << (gasProfitResult.UsdCostPromedium * 1.20) << std::endl <<
+        "Amount in USD: " << gasProfitResult.amountInUsd << std::endl << std::endl;
+        ;
         return false;
     }
 

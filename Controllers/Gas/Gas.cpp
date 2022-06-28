@@ -191,9 +191,9 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
     mpz_ui_pow_ui(pow_decimals_token.get_mpz_t(), 10, decimals_token);
      */
 
-    mpf_class amountInUsd(profitInTokenInicial * amountPerCoinPriceUsd);
+    result.amountInUsd = profitInTokenInicial * amountPerCoinPriceUsd;
 
-    if (amountInUsd > (result.UsdCostPromedium * 1.20)) // 20% margin to be sure.
+    if (result.amountInUsd > (result.UsdCostPromedium * 1.20)) // 20% margin to be sure.
         result.profitable = true;
 
     return result;

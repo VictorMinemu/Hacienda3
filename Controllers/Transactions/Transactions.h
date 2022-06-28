@@ -31,6 +31,7 @@ class Transactions {
 
 public:
     static SafeQueue<Transaction> pending_transactions;
+    static bool gasMessageDone;
 
     static void handleWS_PendingTransactions(Value& data);
 

@@ -63,6 +63,7 @@ struct GasResult {
     mpf_class GasPriceOnGasCoin;
     mpf_class GasPriceOnUsd;
     mpf_class UsdCostPromedium;
+    mpf_class amountInUsd;
 
     bool profitable;
 };
