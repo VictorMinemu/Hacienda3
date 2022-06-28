@@ -532,7 +532,7 @@ void Transactions::process_PendingTransactions(){
 
                         profitInTokenInicial = (mpf_class(profit) / pow_decimals);
 
-                        if(profitInTokenInicial < minProfit) continue;
+                        //if(profitInTokenInicial < minProfit) continue;
                         /*
                         std::cout << std::endl << "Profit: " << profitInTokenInicial << " " << std::endl;
                         std::cout << "Profit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
