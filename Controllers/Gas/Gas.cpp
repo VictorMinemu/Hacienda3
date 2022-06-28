@@ -163,21 +163,25 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
     GasResult result {};
 
     mpz_class pow_decimals_gUnit;
-    mpz_ui_pow_ui(pow_decimals_gUnit.get_mpz_t(), 10, 9);
+    mpz_ui_pow_ui(pow_decimals_gUnit.get_mpz_t(), 10, 18);
 
-    result.GasPriceOnGasCoin = (gasPrice / pow_decimals_gUnit); // Convert GWEI to Matic //ok
-
+    result.GasPriceOnGasCoin = (mpf_class(gasPrice) / pow_decimals_gUnit); // Convert WEI to GWEI //ok
+    std::cout << "log0: " << result.GasPriceOnGasCoin << std::endl;
 
     result.GasPriceOnUsd = result.GasPriceOnGasCoin * mpf_class(Config::matic.CoinPrice); //OK
+    std::cout << "log1: " << result.GasPriceOnUsd << std::endl;
 
     mpf_class avg_gas_used(Config::server.gasLimit * Config::server.gasUsedPromedium);
+    std::cout << "log2: " << avg_gas_used << std::endl;
     result.UsdCostPromedium = result.GasPriceOnUsd * avg_gas_used;
+    std::cout << "log3: " << result.UsdCostPromedium << std::endl;
 
     if (optionalTxsEnabled)
         result.UsdCostPromedium += mpf_class( Config::server.extra_sells * (result.UsdCostPromedium*0.4) );
         //result.UsdCostPromedium *= mpf_class( ( (Config::server.extra_sells / 2.25) + 1) ); // Los reverts solo usan 35-40% del gas usado en la ejecutada
     //Gas normal 100 GAs fallido 50 : 1 normal + 2 fallidos. por ende: (1*100)+(2*50) = 200 gas usados.
     // Check profitability
+    std::cout << "log4: " << result.UsdCostPromedium << std::endl;
 
     mpf_class amountPerCoinPriceUsd;
     if (tokenAddr == "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270") // WMATIC
@@ -192,6 +196,8 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
      */
 
     result.amountInUsd = profitInTokenInicial * amountPerCoinPriceUsd;
+
+    std::cout << "log5: " << result.amountInUsd << std::endl;
 
     if (result.amountInUsd > (result.UsdCostPromedium * 1.20)) // 20% margin to be sure.
         result.profitable = true;
