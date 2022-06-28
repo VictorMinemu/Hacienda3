@@ -309,27 +309,29 @@ void Transactions::process_PendingTransactions(){
     tx.input = StringConverter::remove0x(tx.input);
     std::string method_signature = tx.input.substr(0,8);
 
-    if(method_signature != "8803dbee" && method_signature != "38ed1739") return;
+    if(method_signature != "8803dbee" && method_signature != "38ed1739" || method_signature != "18cbafe5" || method_signature != "fb3bdb41" || method_signature == "7ff36ab5" || method_signature == "18cbafe5" || method_signature == "4a25d94a" ) return;
 
 
     tx.input = tx.input.substr(8,(tx.input.length()-8));//Remove the function signature.
     std::vector<std::string> splited_data = StringConverter::split(tx.input, 64);
 
+    std::vector<std::string> victim_path(splited_data.begin() +6, splited_data.end());
 
     mpz_class ammout_tInitial(PolyHex::ToDecimal(splited_data[0]));
-    mpz_class ammout_tFinal(PolyHex::ToDecimal(splited_data[1]));
+    //mpz_class ammout_tFinal(PolyHex::ToDecimal(splited_data[1]));
 
-    if(method_signature == "8803dbee"){
-        std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
-        return; //TODO: This method uses amount int max so we need to calc price impact by the ammout token that is exact.
+    if(method_signature == "8803dbee" || method_signature == "fb3bdb41"  || method_signature == "7ff36ab5" || method_signature == "4a25d94a"){ //fb3bdb41
+       // std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
+        std::reverse(victim_path.begin(),victim_path.end());
+        //return; //TODO: This method uses amount int max so we need to calc price impact by the ammout token that is exact.
     }
 
-    std::string tokenInicial = "0x"+splited_data[6].substr(24, 40);
+    std::string tokenInicial = "0x"+victim_path[0];
 
     //token1 es el último token del swap y token0 es el penultimo. "es ul último swap que se hará".
-    auto splitted_size = splited_data.size();
-    std::string token0 = "0x"+splited_data[splitted_size - 2].substr(24, 40);
-    std::string token1 = "0x"+splited_data[splitted_size - 1].substr(24, 40);
+    auto splitted_size = victim_path.size();
+    std::string token0 = "0x"+victim_path[splitted_size - 2].substr(24, 40);
+    std::string token1 = "0x"+victim_path[splitted_size - 1].substr(24, 40);
 
 
     if(tokenInicial == token1) return; //Avoid transactions that are backruning.
@@ -384,9 +386,9 @@ void Transactions::process_PendingTransactions(){
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
         mpz_class starting_ammout(ammout_tInitial);
-        for(int i = 7; i < (splited_data.size()); i++){ //Walk throw all the swaps and find arbitrage oportunities.
-            std::string token0 = "0x"+splited_data[i-1].substr(24, 40);
-            std::string token1 = "0x"+splited_data[i].substr(24, 40);
+        for(int i = 1; i < (victim_path.size()); i++){ //Walk throw all the swaps and find arbitrage oportunities.
+            std::string token0 = "0x"+victim_path[i-1].substr(24, 40);
+            std::string token1 = "0x"+victim_path[i].substr(24, 40);
 
 
             Pair* pair = PairData::getPair[token0][token1][tx.to];
@@ -623,7 +625,7 @@ void Transactions::process_PendingTransactions(){
              */
 
 
-            PairData::addPairToUpdateQueue(pair_addr);
+           // PairData::addPairToUpdateQueue(pair_addr);
         }
 
         ammount_token0_victim = starting_ammout;
