@@ -165,10 +165,10 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
     mpz_class pow_decimals_gUnit;
     mpz_ui_pow_ui(pow_decimals_gUnit.get_mpz_t(), 10, 9);
 
-    result.GasPriceOnGasCoin = (gasPrice / pow_decimals_gUnit); // Convert GWEI to Matic
+    result.GasPriceOnGasCoin = (gasPrice / pow_decimals_gUnit); // Convert GWEI to Matic //ok
 
 
-    result.GasPriceOnUsd = result.GasPriceOnGasCoin * mpf_class(Config::matic.CoinPrice);
+    result.GasPriceOnUsd = result.GasPriceOnGasCoin * mpf_class(Config::matic.CoinPrice); //OK
 
     mpf_class avg_gas_used(Config::server.gasLimit * Config::server.gasUsedPromedium);
     result.UsdCostPromedium = result.GasPriceOnUsd * avg_gas_used;

@@ -720,13 +720,17 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     // Check profit based on the Gas
     GasResult gasProfitResult = Gas::CheckGasProfitability(gasToCheck, full_path[0], profitInTokenInicial, true);
 
-    if (!gasProfitResult.profitable && !Transactions::gasMessageDone) {
+    if (!gasProfitResult.profitable) {
+
+        if(!Transactions::gasMessageDone){
+            std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl <<
+                      "USD Cost: " << (gasProfitResult.UsdCostPromedium * 1.20) << std::endl <<
+                      "Amount in USD: " << gasProfitResult.amountInUsd << std::endl << std::endl;
+        }
+
         Transactions::gasMessageDone = true;
 
-        std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl <<
-        "USD Cost: " << (gasProfitResult.UsdCostPromedium * 1.20) << std::endl <<
-        "Amount in USD: " << gasProfitResult.amountInUsd << std::endl << std::endl;
-        ;
+
         return false;
     }
 
