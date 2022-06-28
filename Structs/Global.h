@@ -12,6 +12,8 @@
 struct Matic {
 
    double StandardPriceGwei; // store as bigint
+   double FastGasPrice;
+   std::string FastGasPriceHex;
    double CoinPrice;
 };
 

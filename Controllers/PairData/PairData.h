@@ -7,6 +7,7 @@
 #include <thread>
 #include "../../Structs/Pair.h"
 #include "../../Structs/Path.h"
+#include "../../Structs/Transaction.h"
 
 
 
@@ -85,6 +86,7 @@ public:
     static mpf_class getOptimalAmount(mpf_class& Ea, mpf_class& Eb); //no tuple
     static mpf_class getOptimalAmount(mpz_class& Ea, mpz_class& Eb); //no tuple
     static mpf_class testPath(std::string tokenIN, std::vector<Pair *> path, double fee);
+    static void SendDiscordMessage(const Transaction& tx, const mpf_class& PI, addr pairAddr, int mms);
 protected:
 
 

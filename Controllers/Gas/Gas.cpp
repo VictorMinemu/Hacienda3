@@ -9,6 +9,9 @@ bool Gas::GasTaskRunning;
 bool Gas::OnAGasWave;
 int Gas::GasAttempts;
 
+
+
+
 bool Gas::CheckGas(std::string& gasPriceRaw_t, Transaction& transaction) {
 
     std::string gasPriceRaw = gasPriceRaw_t;
@@ -120,6 +123,15 @@ void Gas::LaunchTask() {
                 GasAttempts = 12;
 
                 Config::matic.StandardPriceGwei = stod(doc["result"]["SafeGasPrice"].GetString());
+                Config::matic.FastGasPrice = stod(doc["result"]["FastGasPrice"].GetString());
+
+                mpz_class FastPriceToMatic;
+                mpz_ui_pow_ui(FastPriceToMatic.get_mpz_t(), 10, 9);
+                FastPriceToMatic = mpf_class(Config::matic.FastGasPrice)*FastPriceToMatic;
+                std::string matic_to_string = FastPriceToMatic.get_str();
+                Config::matic.FastGasPriceHex = "0x"+PolyHex::ToHex(matic_to_string);
+
+                //FastGasPriceHex
                 Config::matic.CoinPrice = stod(doc["result"]["UsdPrice"].GetString());
 /*
             GasResult gasInfo = GasHelper::GetGasResult();
