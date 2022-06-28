@@ -115,12 +115,12 @@ bool Config::SaveToBlacklist(addr address) {
 void Config::PedroFromBlacklist(addr address) {
 
     if (Config::tempAddrBlacklist.count(address) == 0) {
-        std::cout << std::endl << "(!) Pedro da un ultimatum al From: " << address << std::endl;
+        //std::cout << std::endl << "(!) Pedro da un ultimatum al From: " << address << std::endl;
         Config::tempAddrBlacklist.emplace(address);
 
         return;
     }
 
-    std::cout << std::endl << "(!) Pedro ha castigado al From: " << address << std::endl;
+    //std::cout << std::endl << "(!) Pedro ha castigado al From: " << address << std::endl;
     Config::SaveToBlacklist(address);
 }
