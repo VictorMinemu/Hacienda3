@@ -47,7 +47,20 @@ void PairData::handleWS_UpdateData(Value& data) {
 }
 
 
+//addPairToUpdateQueue
 
+void PairData::addPairToUpdateQueue(std::string pair_addr) {
+
+
+
+    if(!PairData::queue_controll.contains(pair_addr)){
+        PairData::queue_controll.emplace(pair_addr);
+        PairData::update_queue.push(pair_addr);
+
+    }
+
+
+}
 
 void PairData::updatePairOnMaps(Pair& pair_info){
 

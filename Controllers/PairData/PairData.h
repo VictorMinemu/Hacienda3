@@ -62,6 +62,7 @@ public:
 
 
     static void handleWS_UpdateData(Value& value);
+    static void addPairToUpdateQueue(std::string pair_addr);
 
     static void addNewPair(std::string pair_addr);
     static void updatePairOnMaps(Pair& pair_info);

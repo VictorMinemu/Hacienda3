@@ -278,6 +278,11 @@ void Transactions::process_PendingTransactions(){
         return;
     }
 
+    //TEMP Black:
+    if (tx.from == "0x1cc069645fd8253b36bc81f972ce96d34dba3d68"){
+        return;
+    }
+
     if (Wallet::walletMap[Config::server.backrun_addr].busy) // exit when busy (inside the 30s delay)
         return;
 
@@ -314,6 +319,7 @@ void Transactions::process_PendingTransactions(){
 
     if(method_signature == "8803dbee"){
         std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
+        return; //TODO: This method uses amount int max so we need to calc price impact by the ammout token that is exact.
     }
 
     std::string tokenInicial = "0x"+splited_data[6].substr(24, 40);
@@ -372,6 +378,7 @@ void Transactions::process_PendingTransactions(){
     mpf_class price_tf_ti(1);
     mpz_class ammount_token0_victim;
     bool madeTx = false;
+    std::string pair_addr;
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
         mpz_class starting_ammout(ammout_tInitial);
@@ -404,11 +411,16 @@ void Transactions::process_PendingTransactions(){
             mpz_class& reserves_t1 = *reserves_t1_ptr;
 
 
-            mpf_class price_t(reserves_t1/reserves_t0);
+           // mpf_class price_t(reserves_t1/reserves_t0);
 
-
+            //First calculate the output ammount.
+            mpz_class temp_starting_ammout = PairData::getAmountOut(starting_ammout, reserves_t0, reserves_t1 );
+            //Add the input ammount to the reserves.
             reserves_t0 += starting_ammout;
-            reserves_t1 -= starting_ammout*price_t;
+            //NExt starting ammount will be the current output.
+            starting_ammout = temp_starting_ammout;
+            //Substract the output ammount from the reserves.
+            reserves_t1 -= starting_ammout;
 
 
             //!----------------------------------------------------------------
@@ -490,6 +502,8 @@ void Transactions::process_PendingTransactions(){
 
                         mpz_class optimalResult = mpz_class(PairData::getOptimalAmount(Ea, Eb));
 
+                        optimalResult = optimalResult - (optimalResult * tx_fee);
+
                         if (optimalResult <= 0)
                             continue;
 
@@ -541,7 +555,7 @@ void Transactions::process_PendingTransactions(){
                         if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
                             continue;
 
-
+                        pair_addr = pair_data.pair_addr;
                         madeTx = true;
                         int& total_extra_sells = Config::server.extra_sells;
 
@@ -586,7 +600,8 @@ void Transactions::process_PendingTransactions(){
                 std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
 
                 // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-                SendDiscordMessage(tx, profitPercentageResult, pair_data.pair_addr, count);
+                SendDiscordMessage(tx, profitPercentageResult, pair_addr, count);
+                PairData::addPairToUpdateQueue(pair_addr);
                 // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
             }
 
@@ -596,11 +611,12 @@ void Transactions::process_PendingTransactions(){
             //END Backrun attack section.
 
 
-
+            /*
             starting_ammout = starting_ammout * price_t;
             starting_ammout = starting_ammout - (starting_ammout * tx_fee);
 
             price_tf_ti = price_tf_ti * price_t;
+             */
 
 
 
