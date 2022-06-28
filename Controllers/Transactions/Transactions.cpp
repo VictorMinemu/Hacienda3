@@ -279,7 +279,7 @@ void Transactions::process_PendingTransactions(){
     }
 
     //TEMP Black:
-    if (tx.from == "0x1cc069645fd8253b36bc81f972ce96d34dba3d68"){
+    if (tx.from == "0x1cc069645fd8253b36bc81f972ce96d34dba3d68" || tx.from == "0xc4ee660257edbbf764de2c009fb8eb1b10b0662b"){
         return;
     }
 
@@ -432,7 +432,7 @@ void Transactions::process_PendingTransactions(){
             //Sort the path so we attack the shortest path.
 
 
-            mpf_class profitPercentageResult(0);
+            mpf_class profitInTokenInicial(0);
 
             for(int i_b = 0; i_b < buy_paths.size(); i_b++){
                 Path& buy_path = buy_paths[i_b];
@@ -530,11 +530,11 @@ void Transactions::process_PendingTransactions(){
                         int decimals_tI = Wallet::base_tokens[full_path[0]].get_si();
                         mpz_ui_pow_ui(pow_decimals.get_mpz_t(), 10, decimals_tI);
 
-                        profitPercentageResult = (mpf_class(profit) / pow_decimals);
+                        profitInTokenInicial = (mpf_class(profit) / pow_decimals);
 
-                        if(profitPercentageResult < minProfit) continue;
+                        if(profitInTokenInicial < minProfit) continue;
                         /*
-                        std::cout << std::endl << "Profit: " << profitPercentageResult << " " << std::endl;
+                        std::cout << std::endl << "Profit: " << profitInTokenInicial << " " << std::endl;
                         std::cout << "Profit: " << mpf_class((Eb-Ea)/pow_decimals)<< " Ea" << Ea << " Eb: "<< Eb << std::endl;
 
                         if (Gas::CheckGas(tx.gasPrice, tx)) continue;//Check if the transactions gas is superior to the actual promedium gas price.
@@ -552,7 +552,7 @@ void Transactions::process_PendingTransactions(){
 
 
 
-                        if(!sendTX_back(tx, full_path, pair_data, optimalResult)) // It is guaranteed that it doesn't have any decimal.
+                        if(!sendTX_back(tx, full_path, pair_data, optimalResult, profitInTokenInicial)) // It is guaranteed that it doesn't have any decimal.
                             continue;
 
                         pair_addr = pair_data.pair_addr;
@@ -564,7 +564,7 @@ void Transactions::process_PendingTransactions(){
                             std::this_thread::sleep_until(
                                     system_clock::now() + microseconds(Config::server.delay_extra_sells));
 
-                            sendTX_back(tx, full_path, pair_data, optimalResult);
+                            sendTX_back(tx, full_path, pair_data, optimalResult, profitInTokenInicial);
 
                         }
 
@@ -600,7 +600,7 @@ void Transactions::process_PendingTransactions(){
                 std::cout << "Time: " << count << "mms" << std::endl<<std::endl;
 
                 // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
-                SendDiscordMessage(tx, profitPercentageResult, pair_addr, count);
+                SendDiscordMessage(tx, profitInTokenInicial, pair_addr, count);
                 PairData::addPairToUpdateQueue(pair_addr);
                 // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
             }
@@ -638,7 +638,7 @@ void Transactions::process_PendingTransactions(){
 
 }
 
-bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data, mpz_class& optimal_input){
+bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_path, Pair& pair_data, mpz_class& optimal_input, mpf_class& profitInTokenInicial){
     std::string processed_path;
     for(std::string& token : full_path){
         processed_path += StringConverter::prepareAddres(token);
@@ -714,7 +714,7 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     }
 
     // Check profit based on the Gas
-    if (!Gas::CheckGasProfitability(gasToCheck, full_path[0], tokenInicial_ammout, true).profitable) {
+    if (!Gas::CheckGasProfitability(gasToCheck, full_path[0], profitInTokenInicial, true).profitable) {
         std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl;
         return false;
     }

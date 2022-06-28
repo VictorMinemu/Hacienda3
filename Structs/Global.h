@@ -4,6 +4,9 @@
 #include <string>
 #include <unordered_map>
 
+#include <mpir.h>
+#include <mpirxx.h>
+
 #pragma once
 
 struct Matic {

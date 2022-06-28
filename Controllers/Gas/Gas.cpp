@@ -153,8 +153,8 @@ void Gas::LaunchTask() {
 
 }
 
-GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpz_class& amount, bool optionalTxsEnabled) {
-    if (amount <= mpz_class(0))
+GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpf_class& profitInTokenInicial, bool optionalTxsEnabled) {
+    if (profitInTokenInicial <= mpz_class(0))
         return {};
 
     std::string gasPriceRaw = gasPriceRaw_t;
@@ -170,11 +170,13 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
 
     result.GasPriceOnUsd = result.GasPriceOnGasCoin * mpf_class(Config::matic.CoinPrice);
 
-    result.UsdCostPromedium = result.GasPriceOnUsd * mpf_class((Config::server.gasLimit * Config::server.gasUsedPromedium));
+    mpf_class avg_gas_used(Config::server.gasLimit * Config::server.gasUsedPromedium);
+    result.UsdCostPromedium = result.GasPriceOnUsd * avg_gas_used;
 
     if (optionalTxsEnabled)
-        result.UsdCostPromedium *= mpf_class( ( (Config::server.extra_sells / 2.25) + 1) ); // Los reverts solo usan 35-40% del gas usado en la ejecutada
-
+        result.UsdCostPromedium += mpf_class( Config::server.extra_sells * (result.UsdCostPromedium*0.4) );
+        //result.UsdCostPromedium *= mpf_class( ( (Config::server.extra_sells / 2.25) + 1) ); // Los reverts solo usan 35-40% del gas usado en la ejecutada
+    //Gas normal 100 GAs fallido 50 : 1 normal + 2 fallidos. por ende: (1*100)+(2*50) = 200 gas usados.
     // Check profitability
 
     mpf_class amountPerCoinPriceUsd;
@@ -183,12 +185,13 @@ GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& to
     else
         amountPerCoinPriceUsd = mpf_class(1);
 
-
+    /*
     mpz_class pow_decimals_token;
     int decimals_token = Wallet::base_tokens[tokenAddr].get_si();
     mpz_ui_pow_ui(pow_decimals_token.get_mpz_t(), 10, decimals_token);
+     */
 
-    mpf_class amountInUsd((amount / pow_decimals_token) * amountPerCoinPriceUsd);
+    mpf_class amountInUsd(profitInTokenInicial * amountPerCoinPriceUsd);
 
     if (amountInUsd > (result.UsdCostPromedium * 1.20)) // 20% margin to be sure.
         result.profitable = true;

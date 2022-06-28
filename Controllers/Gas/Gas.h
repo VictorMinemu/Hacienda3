@@ -27,6 +27,6 @@ class Gas {
 
         static void LaunchTask();
         static bool CheckGas(std::string& gasPriceRaw_t, Transaction& transaction);
-        static GasResult CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpz_class& amount, bool optionalTxsEnabled = false);
+        static GasResult CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpf_class& amount, bool optionalTxsEnabled = false);
 
 };
