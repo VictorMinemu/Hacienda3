@@ -7,6 +7,7 @@
 #include <string>
 #include "../Config/Config.h"
 #include "../Http/Http.h"
+#include "../Wallet/Wallet.h"
 
 #include "../../Include/rapidjson/rapidjson.h"
 #include "../../Include/rapidjson/document.h"
@@ -25,6 +26,7 @@ class Gas {
         static int GasAttempts;
 
         static void LaunchTask();
-        static bool CheckGas(std::string& gasPriceRaw, Transaction& transaction);
+        static bool CheckGas(std::string& gasPriceRaw_t, Transaction& transaction);
+        static GasResult CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpz_class& amount, bool optionalTxsEnabled = false);
 
 };

@@ -152,3 +152,46 @@ void Gas::LaunchTask() {
     }
 
 }
+
+GasResult Gas::CheckGasProfitability(std::string& gasPriceRaw_t, std::string& tokenAddr, mpz_class& amount, bool optionalTxsEnabled) {
+    if (amount <= mpz_class(0))
+        return {};
+
+    std::string gasPriceRaw = gasPriceRaw_t;
+    mpz_class gasPrice = mpz_class(PolyHex::ToDecimal(gasPriceRaw));
+
+    GasResult result {};
+
+    mpz_class pow_decimals_gUnit;
+    mpz_ui_pow_ui(pow_decimals_gUnit.get_mpz_t(), 10, 9);
+
+    result.GasPriceOnGasCoin = (gasPrice / pow_decimals_gUnit); // Convert GWEI to Matic
+
+
+    result.GasPriceOnUsd = result.GasPriceOnGasCoin * mpf_class(Config::matic.CoinPrice);
+
+    result.UsdCostPromedium = result.GasPriceOnUsd * mpf_class((Config::server.gasLimit * Config::server.gasUsedPromedium));
+
+    if (optionalTxsEnabled)
+        result.UsdCostPromedium *= mpf_class( ( (Config::server.extra_sells / 2.25) + 1) ); // Los reverts solo usan 35-40% del gas usado en la ejecutada
+
+    // Check profitability
+
+    mpf_class amountPerCoinPriceUsd;
+    if (tokenAddr == "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270") // WMATIC
+        amountPerCoinPriceUsd = mpf_class(Config::matic.CoinPrice);
+    else
+        amountPerCoinPriceUsd = mpf_class(1);
+
+
+    mpz_class pow_decimals_token;
+    int decimals_token = Wallet::base_tokens[tokenAddr].get_si();
+    mpz_ui_pow_ui(pow_decimals_token.get_mpz_t(), 10, decimals_token);
+
+    mpf_class amountInUsd((amount / pow_decimals_token) * amountPerCoinPriceUsd);
+
+    if (amountInUsd > (result.UsdCostPromedium * 1.20)) // 20% margin to be sure.
+        result.profitable = true;
+
+    return result;
+}

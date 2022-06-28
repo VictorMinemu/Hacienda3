@@ -661,11 +661,11 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
     std::string temp;
 
     bool isType0x2 = tx.type == "0x2";
+    std::string& gasToCheck = (!isType0x2 ? tx.gasPrice : tx.maxFeePerGas);
+
 
     if ( !isType0x2 ){
         gasParams += "        \"gasPrice\": \"" + tx.gasPrice + "\",\n";
-
-        if (Gas::CheckGas(tx.gasPrice, tx)) return false;//Check if the transactions gas is superior to the actual promedium gas price.
     }
 
     if(isType0x2){
@@ -677,8 +677,9 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
             gasParams += "        \"maxFeePerGas\": \"" + tx.maxFeePerGas + "\",\n";
         }
 
-        if (Gas::CheckGas(tx.maxFeePerGas, tx)) return false;//Check if the transactions gas is superior to the actual promedium gas price.
     }
+
+    if (Gas::CheckGas(gasToCheck, tx)) return false;//Check if the transactions gas is superior to the actual promedium gas price.
 
 
     if ( true ){ // !(tx.gas != "" && tx.gas.empty())
@@ -710,6 +711,12 @@ bool Transactions::sendTX_back(Transaction& tx, std::vector<std::string>& full_p
 
    if (optimal_input < tokenInicial_ammout) {
         tokenInicial_ammout = optimal_input;
+    }
+
+    // Check profit based on the Gas
+    if (!Gas::CheckGasProfitability(gasToCheck, full_path[0], tokenInicial_ammout, true).profitable) {
+        std::cout << std::endl << "TX Not profitable with gasPrice: " << gasToCheck << std::endl << std::endl;
+        return false;
     }
 
 

@@ -55,3 +55,11 @@ struct Server {
     std::string swapSign;
 
 };
+
+struct GasResult {
+    mpf_class GasPriceOnGasCoin;
+    mpf_class GasPriceOnUsd;
+    mpf_class UsdCostPromedium;
+
+    bool profitable;
+};
