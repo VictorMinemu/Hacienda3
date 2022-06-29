@@ -25,7 +25,7 @@ time_point last_tx_time_n = system_clock::now();
 bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
 
-const int max_hoops = 6;
+const int max_hoops = 4;
 mpf_class d1000(1000);
 mpf_class d997(997);
 
@@ -245,7 +245,7 @@ void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unorder
                     pairObj.paths.emplace(pairObj.token1, attack_buy_paths);
                 }
 
-
+                /* OLD CODE
                 std::vector<Path> buy_paths;
                 std::vector<Path> sell_paths;
                 buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
@@ -255,7 +255,41 @@ void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unorder
                 pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
                 pairObj.paths[pairObj.token0][1].insert(pairObj.paths[pairObj.token0][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
+                 */
 
+
+
+
+                std::vector<Path> buy_paths;
+                std::vector<Path> sell_paths;
+                //buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                sell_paths = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
+
+                for (const auto &[token_addr, pairFromToken]: PairData::getPair[pairObj.token1]) {
+
+                    buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+
+
+                    for(int i_b = 0; i_b < buy_paths.size(); i_b++) {
+                        Path &buy_path = buy_paths[i_b];
+
+                        buy_path.swap_path.push_back(pairObj.token1);
+                        buy_path.swap_path_str += StringConverter::prepareAddres(pairObj.token1);
+
+                    }
+
+                    pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+
+                }
+
+                //Move the data to the stored paths.
+
+                pairObj.paths[pairObj.token0][1].insert(pairObj.paths[pairObj.token0][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
+
+
+                //!PART 2:
+
+                /*OLD CODE
                 //token-base -> token0 -> token1 -> token-base *Atacamos a un sell.
                 //path[token1][token0] -> base_token ->(...)-> token0 -> token1 -> (... != token0) -> base_token
 
@@ -266,6 +300,37 @@ void PairData::generatePaths_helper_mt(const boost::sub_range<const std::unorder
                 std::sort(sell_paths.begin(), sell_paths.end(), comparePaths );
 
                 pairObj.paths[pairObj.token1][0].insert(pairObj.paths[pairObj.token1][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+                pairObj.paths[pairObj.token1][1].insert(pairObj.paths[pairObj.token1][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
+
+                 */
+
+                //Clear the paths
+                buy_paths.clear();
+                sell_paths.clear();
+
+
+                //buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                sell_paths = PairData::findPaths(pairObj.token1, baseToken_addr, factory, pairObj.token0);
+
+                for (const auto &[token_addr, pairFromToken]: PairData::getPair[pairObj.token1]) {
+
+                    buy_paths = PairData::findPaths(baseToken_addr, pairObj.token0, factory, pairObj.token1);
+
+
+                    for(int i_b = 0; i_b < buy_paths.size(); i_b++) {
+                        Path &buy_path = buy_paths[i_b];
+
+                        buy_path.swap_path.push_back(pairObj.token1);
+                        buy_path.swap_path_str += StringConverter::prepareAddres(pairObj.token1);
+
+                    }
+
+                    pairObj.paths[pairObj.token1][0].insert(pairObj.paths[pairObj.token1][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+
+                }
+
+                //Move the data to the stored paths.
+
                 pairObj.paths[pairObj.token1][1].insert(pairObj.paths[pairObj.token1][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
                 pairObj.processed = true;
@@ -310,11 +375,28 @@ void PairData::generatePaths_helper(std::unordered_map<std::string, Pair> pairs)
 
                 std::vector<Path> buy_paths;
                 std::vector<Path> sell_paths;
-                buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+                //buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
                 sell_paths = PairData::findPaths(pairObj.token0, baseToken_addr, factory, pairObj.token1);
 
+                for (const auto &[token_addr, pairFromToken]: PairData::getPair[pairObj.token1]) {
+
+                    buy_paths = PairData::findPaths(baseToken_addr, pairObj.token1, factory, pairObj.token0);
+
+
+                    for(int i_b = 0; i_b < buy_paths.size(); i_b++) {
+                        Path &buy_path = buy_paths[i_b];
+
+                        buy_path.swap_path.push_back(pairObj.token1);
+                        buy_path.swap_path_str += StringConverter::prepareAddres(pairObj.token1);
+
+                    }
+
+                    pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+
+                }
+
                 //Move the data to the stored paths.
-                pairObj.paths[pairObj.token0][0].insert(pairObj.paths[pairObj.token0][0].end(), std::make_move_iterator(buy_paths.begin()), std::make_move_iterator(buy_paths.end()));
+
                 pairObj.paths[pairObj.token0][1].insert(pairObj.paths[pairObj.token0][1].end(), std::make_move_iterator(sell_paths.begin()), std::make_move_iterator(sell_paths.end()));
 
 
@@ -438,8 +520,8 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
                     path.hoops = result.size() -1;
                     paths.push_back(path);
                     if(path.hoops > max_hoops){
-                       // return paths; // if we allready have more than the paths we desire then we return the paths found + 1 with one extra hoop.
-                       break;
+                       return paths; // if we allready have more than the paths we desire then we return the paths found + 1 with one extra hoop.
+                      // break;
                     }else{
                         continue;
                     }
