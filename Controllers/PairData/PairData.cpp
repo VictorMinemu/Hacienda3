@@ -25,7 +25,7 @@ time_point last_tx_time_n = system_clock::now();
 bool PairData::externalDataLoaded;
 bool PairData::QueueOnGoing = true;
 
-const int max_hoops = 4;
+const int max_hoops = 6;
 mpf_class d1000(1000);
 mpf_class d997(997);
 
@@ -438,7 +438,8 @@ std::vector<Path> PairData::findPaths(const std::string& tokenI, const std::stri
                     path.hoops = result.size() -1;
                     paths.push_back(path);
                     if(path.hoops > max_hoops){
-                        return paths; // if we allready have more than the paths we desire then we return the paths found + 1 with one extra hoop.
+                       // return paths; // if we allready have more than the paths we desire then we return the paths found + 1 with one extra hoop.
+                       break;
                     }else{
                         continue;
                     }

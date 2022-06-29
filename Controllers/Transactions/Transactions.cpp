@@ -321,9 +321,10 @@ void Transactions::process_PendingTransactions(){
     //mpz_class ammout_tFinal(PolyHex::ToDecimal(splited_data[1]));
 
 
+    bool procces_reverse = false;
     if(method_signature == "8803dbee" || method_signature == "fb3bdb41"  || method_signature == "7ff36ab5" || method_signature == "4a25d94a"){ //fb3bdb41
        // std::swap(ammout_tInitial, ammout_tFinal);//Change ammount0 for ammount1 and vice versa.
-
+        procces_reverse = true;
 
         if(method_signature == "8803dbee" || method_signature == "4a25d94a" || method_signature == "18cbafe5" ){
             //En estos métodos la array empieza en la pos 6
@@ -337,6 +338,10 @@ void Transactions::process_PendingTransactions(){
         }
         std::reverse(victim_path.begin(),victim_path.end());
         //return; //TODO: This method uses amount int max so we need to calc price impact by the ammout token that is exact.
+    }else{
+        std::vector<std::string> victim_path_t(splited_data.begin() +6, splited_data.end());
+        victim_path = victim_path_t;
+
     }
 
     auto splitted_size = victim_path.size();
@@ -433,34 +438,66 @@ void Transactions::process_PendingTransactions(){
 
             //First calculate the output ammount.
             mpz_class temp_starting_ammout = PairData::getAmountOut(starting_ammout, reserves_t0, reserves_t1 );
-            //Add the input ammount to the reserves.
-            reserves_t0 += starting_ammout;
-            //NExt starting ammount will be the current output.
-            starting_ammout = temp_starting_ammout;
-            //Substract the output ammount from the reserves.
-            reserves_t1 -= starting_ammout;
+
+            if(!procces_reverse){
+                //Normal tx
+                //Add the input ammount to the reserves.
+                reserves_t0 += starting_ammout;
+                //NExt starting ammount will be the current output.
+                starting_ammout = temp_starting_ammout;
+                //Substract the output ammount from the reserves.
+                reserves_t1 -= starting_ammout;
+
+            }else{
+                //We have inverted the path so we have to compensate so if for example if it was a buy and we invert the path without doing this then now it will be a sell.
+                //Add the input ammount to the reserves.
+                reserves_t0 -= starting_ammout;
+                //NExt starting ammount will be the current output.
+                starting_ammout = temp_starting_ammout;
+                //Substract the output ammount from the reserves.
+                reserves_t1 += starting_ammout;
+            }
+
 
 
             //!----------------------------------------------------------------
             //Start the backrunning check
 
-            std::vector<Path> buy_paths = pair_data.paths[token0][0];
-            std::vector<Path> sell_paths = pair_data.paths[token0][1];
+            std::vector<Path> buy_paths;
+            std::vector<Path> sell_paths;
+
+            if(!procces_reverse){
+                //Normal Tx
+                buy_paths = pair_data.paths[token0][0];
+                sell_paths = pair_data.paths[token0][1];
+
+            }else{
+                //The path is inverted to calc the exact ammout because these methoids only provid an exact ammount out so we start by the end.
+                //We have inverted the path so we have to compensate so if for example if it was a buy and we invert the path without doing this then we will get the path to do the sell not the buy.
+                buy_paths = pair_data.paths[token1][0];
+                sell_paths = pair_data.paths[token1][1];
+            }
 
             //Sort the path so we attack the shortest path.
 
 
             mpf_class profitInTokenInicial(0);
 
+            //This is done to do the best attack.
+            mpf_class BestprofitInTokenInicial(0);
+            mpz_class BestOptimalResult(0);
+            std::vector<std::string> Best_full_path;
+            madeTx = false;
+
             for(int i_b = 0; i_b < buy_paths.size(); i_b++){
                 Path& buy_path = buy_paths[i_b];
-                if(madeTx) break;
+                //if(madeTx) break;
                 //for(Path& buy_path : buy_paths){
 
                 //for(Path sell_path : sell_paths){
                 for(int i_s = 0; i_s < sell_paths.size(); i_s++){
 
-                    if(madeTx) break;
+                    //if(madeTx) break;
                     Path sell_path = sell_paths[i_s];
 
                     if(buy_path.swap_path[0] != sell_path.swap_path.back()){
@@ -503,7 +540,7 @@ void Transactions::process_PendingTransactions(){
                     mpz_class& Ea = result[0];
                     mpz_class& Eb = result[1];
 
-                    if(Ea != 0 && Eb != 0 && Ea < Eb){
+                    if(!(Ea <= 0) && !(Eb <= 0) && Ea < Eb){
 
                         /**
                         mpf_class PI(Eb/Ea);
@@ -567,14 +604,21 @@ void Transactions::process_PendingTransactions(){
 
                         */
 
-
-
-
-                        if(!sendTX_back(tx, full_path, pair_data, optimalResult, profitInTokenInicial)) // It is guaranteed that it doesn't have any decimal.
-                            continue;
-
-                        pair_addr = pair_data.pair_addr;
                         madeTx = true;
+
+                        if(BestOptimalResult < optimalResult){
+                            BestOptimalResult = optimalResult;
+                            Best_full_path = full_path;
+                            BestprofitInTokenInicial = profitInTokenInicial;
+                        }
+
+
+
+/*
+ * if(!sendTX_back(tx, full_path, pair_data, optimalResult, profitInTokenInicial)) // It is guaranteed that it doesn't have any decimal.
+                            continue;
+                        pair_addr = pair_data.pair_addr;
+
                         int& total_extra_sells = Config::server.extra_sells;
 
                         for(int i = 0; i < total_extra_sells; i++) {
@@ -589,6 +633,7 @@ void Transactions::process_PendingTransactions(){
                         Transactions::gasMessageDone = false;
 
                         break;
+                        */
                     }
                     /*else{
 
@@ -606,6 +651,8 @@ void Transactions::process_PendingTransactions(){
             }
 
             if (madeTx) {
+               if(!sendTX_back(tx, Best_full_path, pair_data, BestOptimalResult, BestprofitInTokenInicial) ) continue; // Send best tx
+
                 last_tx_time = system_clock::now();
                 madeTx = false;
 
@@ -1312,7 +1359,7 @@ void Transactions::SendDiscordMessage(const Transaction& tx, const mpf_class& PI
     PI_stream << PI;
 
     //std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nPrice Impact: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
-    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + pairAddr + "\\nDuration: " + std::to_string(mms) + " microseconds" + "\\n\\n" + "Profit: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
+    std::string message = "<:discohook:736648398081622016> Transacción enviada!\\n\\n**From**: " + tx.from + "\\n\\n**Target TxHash**: " + "https://polygonscan.com/tx/" + tx.hash + "\\n\\n-------\\n\\nPair Address: " + "https://www.dextools.io/app/polygon/pair-explorer/" +pairAddr + " \\nDuration: " + std::to_string(mms) + " microseconds" + "\\n\\n" + "Profit: " + PI_stream.str() + "\\n\\n@everyone\\n\\n";
 
     std::string jsonPayload = "{\n"
                               "\"content\": \"" + message + "\",\n"
