@@ -687,13 +687,15 @@ void Transactions::process_PendingTransactions(){
 
                 // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
                 SendDiscordMessage(tx, profitInTokenInicial, pair_addr, count);
-                PairData::addPairToUpdateQueue(pair_addr);
+
                 Wallet::walletMap[Config::server.backrun_addr].busy = false;
                 // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
             }
 
             Wallet::walletMap[Config::server.backrun_addr].busy = false;
 
+
+            PairData::addPairToUpdateQueue(pair_addr);
 
             //END Backrun attack section.
 
@@ -706,7 +708,25 @@ void Transactions::process_PendingTransactions(){
              */
 
 
-           // PairData::addPairToUpdateQueue(pair_addr);
+           //
+        }
+
+        /*
+         * Once we have checked the reserves for a possible attack we update all the reserves. "not in this thread, this is done in another one so we can keep up with the incomming Tx"
+         *
+         */
+        for(int i = 1; i < (victim_path.size()); i++) { //Walk throw all the swaps and find arbitrage oportunities.
+            Pair *pair = PairData::getPair[token0][token1][tx.to];
+
+            if (pair == nullptr) {
+                //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+                return;
+            }
+
+            Pair &pair_data = *pair;
+
+            PairData::addPairToUpdateQueue(pair_data.pair_addr);
+
         }
 
         ammount_token0_victim = starting_ammout;
