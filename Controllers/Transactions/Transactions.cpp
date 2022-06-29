@@ -405,7 +405,9 @@ void Transactions::process_PendingTransactions(){
         //multi_hoop = true;
         //Calc the ammount of the token0 of the last swap of a multi-hoop swap.
         mpz_class starting_ammout(ammout_tInitial);
-        for(int i = 1; i < (victim_path.size()); i++){ //Walk throw all the swaps and find arbitrage oportunities.
+
+            //First update the reserves of the tokens then we can calculate the paths.
+        for(int i = 1; i < (victim_path.size()); i++){
             std::string token0 = "0x"+victim_path[i-1].substr(24, 40);
             std::string token1 = "0x"+victim_path[i].substr(24, 40);
 
@@ -434,7 +436,7 @@ void Transactions::process_PendingTransactions(){
             mpz_class& reserves_t1 = *reserves_t1_ptr;
 
 
-           // mpf_class price_t(reserves_t1/reserves_t0);
+            // mpf_class price_t(reserves_t1/reserves_t0);
 
             //First calculate the output ammount.
             mpz_class temp_starting_ammout = PairData::getAmountOut(starting_ammout, reserves_t0, reserves_t1 );
@@ -459,6 +461,18 @@ void Transactions::process_PendingTransactions(){
             }
 
 
+        }
+
+        //Now that we have the reserves updated, do the check and attack.
+        for(int i = 1; i < (victim_path.size()); i++){ //Walk throw all the swaps and find arbitrage oportunities.
+            Pair* pair = PairData::getPair[token0][token1][tx.to];
+
+            if(pair == nullptr){
+                //std::cout << "Pair not found " << std::to_string(PairData::getPair[token0].size()) << " T0: " << token0 << " T1: " << token1 <<std::endl;
+                return;
+            }
+
+            Pair& pair_data = *pair;
 
             //!----------------------------------------------------------------
             //Start the backrunning check
@@ -610,6 +624,7 @@ void Transactions::process_PendingTransactions(){
                             BestOptimalResult = optimalResult;
                             Best_full_path = full_path;
                             BestprofitInTokenInicial = profitInTokenInicial;
+                            pair_addr = pair_data.pair_addr;
                         }
 
 
@@ -651,7 +666,11 @@ void Transactions::process_PendingTransactions(){
             }
 
             if (madeTx) {
-               if(!sendTX_back(tx, Best_full_path, pair_data, BestOptimalResult, BestprofitInTokenInicial) ) continue; // Send best tx
+
+               if(!sendTX_back(tx, Best_full_path, pair_data, BestOptimalResult, BestprofitInTokenInicial) ){
+                   Wallet::walletMap[Config::server.backrun_addr].busy = false;
+                   continue; // Send best tx
+               }
 
                 last_tx_time = system_clock::now();
                 madeTx = false;
@@ -669,6 +688,7 @@ void Transactions::process_PendingTransactions(){
                 // SendDiscordMessage(tx, mpf_class((profit-1)*100), pair_data.pair_addr);
                 SendDiscordMessage(tx, profitInTokenInicial, pair_addr, count);
                 PairData::addPairToUpdateQueue(pair_addr);
+                Wallet::walletMap[Config::server.backrun_addr].busy = false;
                 // std::this_thread::sleep_until(system_clock::now() + seconds(30)); // Wait 30 seconds
             }
 
