@@ -5,7 +5,7 @@ Be advised, you will lose your money.
 # Dependencies
 
 Custom BOR node
-https://github.com/VictorMinemu/Hacienda3
+https://github.com/blazorin/bor
 
 Backend PairExplorer (stores and discovers new tokens automatically, and loads them on memory for fast swap path calculation)
 https://github.com/blazorin/PairExplorer
